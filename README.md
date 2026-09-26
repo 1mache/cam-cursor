@@ -4,6 +4,8 @@ Native Windows C++20 app (planned): webcam capture with OpenCV → hand landmark
 
 **Current state: scaffold only.** `main.cpp` prints the OpenCV and ONNX Runtime versions and the screen size to prove the dependencies compile, link and load. All other classes are empty stubs.
 
+See [RESOURCES.md](RESOURCES.md) for docs, models and tutorials.
+
 ## Prerequisites
 
 - Windows 10/11 x64
