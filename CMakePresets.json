@@ -1,20 +1,70 @@
 {
-  "version": 3,
-  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
-  "configurePresets": [
-    {
-      "name": "clang-cl",
-      "displayName": "clang-cl x64 (Ninja Multi-Config)",
-      "generator": "Ninja Multi-Config",
-      "binaryDir": "${sourceDir}/build",
-      "architecture": { "value": "x64", "strategy": "external" },
-      "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang-cl"
-      }
-    }
-  ],
-  "buildPresets": [
-    { "name": "debug", "configurePreset": "clang-cl", "configuration": "Debug" },
-    { "name": "release", "configurePreset": "clang-cl", "configuration": "Release" }
-  ]
+    "version": 3,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 21,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-${presetName}",
+            "installDir": "${sourceDir}/install/${presetName}",
+            "cacheVariables": {
+                "CMAKE_CXX_COMPILER": "clang-cl"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Windows"
+            }
+        },
+        {
+            "name": "x64-debug",
+            "displayName": "x64 Debug",
+            "description": "Sets debug build type and x64 arch",
+            "inherits": "base",
+            "architecture": {
+                "value": "x64",
+                "strategy": "external"
+            },
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "x64-release",
+            "displayName": "x64 Release",
+            "description": "Sets release build type",
+            "inherits": "x64-debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "default-build-windows",
+            "displayName": "Default",
+            "configurePreset": "x64-debug",
+            "description": "Vanilla build"
+        },
+        {
+            "name": "release-build-windows",
+            "displayName": "Release",
+            "configurePreset": "x64-release",
+            "description": "Release build"
+        },
+        {
+            "name": "verbose-build-windows",
+            "displayName": "Verbose Build",
+            "description": "Passes -v to Ninja",
+            "configurePreset": "x64-debug",
+            "nativeToolOptions": [
+                "-v"
+            ]
+        }
+    ]
 }

@@ -1,3 +1,5 @@
 #pragma once
 
-class WindowsInput {};
+class WindowsInput
+{
+};

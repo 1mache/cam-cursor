@@ -1,3 +1,5 @@
 #pragma once
 
-class HandVisualizer {};
+class HandVisualizer
+{
+};

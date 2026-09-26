@@ -1,3 +1,5 @@
 #pragma once
 
-struct HandLandmarks {};
+struct HandLandmarks
+{
+};

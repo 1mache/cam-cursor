@@ -1,3 +1,5 @@
 #pragma once
 
-class HandSmoother {};
+class HandSmoother
+{
+};

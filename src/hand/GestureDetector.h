@@ -1,3 +1,5 @@
 #pragma once
 
-class GestureDetector {};
+class GestureDetector
+{
+};

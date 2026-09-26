@@ -29,17 +29,13 @@ You can set both as environment variables, pass them as `-D` options at configur
   "version": 3,
   "configurePresets": [
     {
-      "name": "local",
-      "inherits": "clang-cl",
+      "name": "local-debug",
+      "inherits": "x64-debug",
       "cacheVariables": {
         "OpenCV_DIR": "C:/libs/opencv/build",
         "ONNXRUNTIME_ROOT": "C:/libs/onnxruntime-win-x64-1.30.0"
       }
     }
-  ],
-  "buildPresets": [
-    { "name": "local-debug", "configurePreset": "local", "configuration": "Debug" },
-    { "name": "local-release", "configurePreset": "local", "configuration": "Release" }
   ]
 }
 ```
@@ -49,9 +45,22 @@ You can set both as environment variables, pass them as `-D` options at configur
 From **Developer PowerShell for VS 2022**. This sets up the SDK and STL paths that clang-cl needs.
 
 ```powershell
-cmake --preset clang-cl
-cmake --build --preset debug      # -> build\Debug\HandMouse.exe
-cmake --build --preset release    # -> build\Release\HandMouse.exe
+cmake --preset x64-debug
+cmake --build --preset default-build-windows   # -> build-x64-debug\HandMouse.exe
+cmake --preset x64-release
+cmake --build --preset release-build-windows   # -> build-x64-release\HandMouse.exe
+```
+
+Warnings are errors in Debug (`ENABLE_WARNINGS_AS_ERRORS`, see `cmake/Warnings.cmake`); Release builds skip the extra warnings.
+
+## Lint / format
+
+`compile_commands.json` lands in the build dir, so run clang-tidy after configuring.
+
+```powershell
+python tools/run-clang-format.py -r src          # diff; add -i to apply
+python tools/run-clang-tidy.py -p build-x64-debug src
+python tools/run-cppcheck.py src
 ```
 
 After each build, the OpenCV and ONNX Runtime DLLs are copied next to the executable.
