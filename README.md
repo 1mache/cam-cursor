@@ -1,8 +1,8 @@
 # HandMouse
 
-Native Windows C++20 app (planned): webcam capture with OpenCV → hand landmarks via ONNX Runtime → gesture detection → mouse cursor control through Win32.
+Native Windows C++20 app (planned): webcam capture with OpenCV → hand landmarks via OpenCV DNN (ONNX models) → gesture detection → mouse cursor control through Win32.
 
-**Current state: scaffold only.** `main.cpp` prints the OpenCV and ONNX Runtime versions and the screen size to prove the dependencies compile, link and load. All other classes are empty stubs.
+**Current state: scaffold only.** `main.cpp` shows the mirrored webcam feed (Esc quits). All other classes are empty stubs.
 
 See [RESOURCES.md](RESOURCES.md) for docs, models and tutorials.
 
@@ -13,16 +13,15 @@ See [RESOURCES.md](RESOURCES.md) for docs, models and tutorials.
 - LLVM with `clang-cl` on `PATH` (tested with 21.x). `cl.exe` also works.
 - Ninja and CMake ≥ 3.21
 
-The prebuilt OpenCV and ONNX Runtime binaries use the MSVC ABI. Use `clang-cl` or `cl`. MinGW toolchains (including MSYS2 clang/gcc) can't link them, so CMake stops with an error if you try.
+The prebuilt OpenCV binaries use the MSVC ABI. Use `clang-cl` or `cl`. MinGW toolchains (including MSYS2 clang/gcc) can't link them, so CMake stops with an error if you try.
 
 ## Dependencies
 
 | Dependency | Get | Point CMake at it |
 |---|---|---|
-| OpenCV 4.x or 5.x (tested 5.0.0) | Windows release from <https://opencv.org/releases/> (self-extracting archive) | `OpenCV_DIR=<opencv>\build` (the folder with `OpenCVConfig.cmake`) |
-| ONNX Runtime CPU (tested 1.30.0) | `onnxruntime-win-x64-<version>.zip` from <https://github.com/microsoft/onnxruntime/releases> | `ONNXRUNTIME_ROOT=<extracted folder>` (contains `include\` and `lib\`) |
+| OpenCV ≥ 4.8 or 5.x (tested 5.0.0) | Windows release from <https://opencv.org/releases/> (self-extracting archive) | `OpenCV_DIR=<opencv>\build` (the folder with `OpenCVConfig.cmake`) |
 
-You can set both as environment variables, pass them as `-D` options at configure time, or put them in a `CMakeUserPresets.json` file (git-ignored):
+You can set it as an environment variable, pass them as `-D` options at configure time, or put them in a `CMakeUserPresets.json` file (git-ignored):
 
 ```json
 {
@@ -32,8 +31,7 @@ You can set both as environment variables, pass them as `-D` options at configur
       "name": "local-debug",
       "inherits": "x64-debug",
       "cacheVariables": {
-        "OpenCV_DIR": "C:/libs/opencv/build",
-        "ONNXRUNTIME_ROOT": "C:/libs/onnxruntime-win-x64-1.30.0"
+        "OpenCV_DIR": "C:/libs/opencv/build"
       }
     }
   ]
@@ -63,7 +61,7 @@ python tools/run-clang-tidy.py -p build-x64-debug src
 python tools/run-cppcheck.py src
 ```
 
-After each build, the OpenCV and ONNX Runtime DLLs are copied next to the executable.
+After each build, the OpenCV DLLs are copied next to the executable.
 
 Visual Studio ("Open Folder") and VS Code (CMake Tools extension) both detect the preset and load the x64 developer environment automatically.
 
@@ -73,7 +71,7 @@ Visual Studio ("Open Folder") and VS Code (CMake Tools extension) both detect th
 src/
   main.cpp
   camera/           Camera            webcam capture (OpenCV)
-  inference/        HandLandmarker    ONNX Runtime model wrapper
+  inference/        HandLandmarker    cv::dnn model wrapper
   hand/             HandLandmarks, GestureDetector, HandSmoother
   cursor/           CursorController  hand position -> screen position
   platform/windows/ WindowsInput      SetCursorPos / SendInput

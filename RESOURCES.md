@@ -2,13 +2,13 @@
 
 Curated references for building HandMouse. Items marked **★** are the essential ones — read those first; the rest are for when you hit that part of the project.
 
-Versions this repo is tested with: OpenCV 5.0.0, ONNX Runtime 1.30.0, clang-cl 21, CMake 4.0. OpenCV links below point at the `4.x` docs where the API is unchanged; the [5.x docs](https://docs.opencv.org/5.x/) mirror the same structure.
+Versions this repo is tested with: OpenCV 5.0.0, clang-cl 21, CMake 4.0. OpenCV links below point at the `4.x` docs where the API is unchanged; the [5.x docs](https://docs.opencv.org/5.x/) mirror the same structure.
 
 ## Contents
 
 1. [How the pieces fit](#1-how-the-pieces-fit)
 2. [Hand-tracking models](#2-hand-tracking-models)
-3. [ONNX Runtime](#3-onnx-runtime)
+3. [OpenCV DNN inference](#3-opencv-dnn-inference)
 4. [OpenCV](#4-opencv)
 5. [Smoothing and gestures](#5-smoothing-and-gestures)
 6. [Windows mouse input](#6-windows-mouse-input)
@@ -34,7 +34,7 @@ Once a hand is found, the next frame's crop can be derived from the previous lan
 | Module | Main resources |
 |---|---|
 | `camera/` | [§4 OpenCV video capture](#video-capture) |
-| `inference/` | [§2 models](#2-hand-tracking-models), [§3 ONNX Runtime](#3-onnx-runtime), [§4 image transforms](#image-processing) |
+| `inference/` | [§2 models](#2-hand-tracking-models), [§3 OpenCV DNN](#3-opencv-dnn-inference), [§4 image transforms](#image-processing) |
 | `hand/` | [§2 landmark layout](#understand-the-pipeline), [§5 smoothing and gestures](#5-smoothing-and-gestures) |
 | `cursor/`, `platform/windows/` | [§6 Windows mouse input](#6-windows-mouse-input) |
 | `visualization/` | [§4 drawing and windows](#drawing-and-display) |
@@ -62,17 +62,16 @@ Once a hand is found, the next frame's crop can be derived from the previous lan
 
 ---
 
-## 3. ONNX Runtime
+## 3. OpenCV DNN inference
 
-- **★ [Get started with C++](https://onnxruntime.ai/docs/get-started/with-cpp.html)** — `Ort::Env`, `Ort::Session`, `Ort::Value`, running a session.
-- **★ [C/C++ API reference](https://onnxruntime.ai/docs/api/c/)** — look up `Ort::Session::Run`, `GetInputTypeInfo`, `Ort::MemoryInfo::CreateCpu`, `Ort::Value::CreateTensor`.
-- **★ [onnxruntime-inference-examples / c_cxx](https://github.com/microsoft/onnxruntime-inference-examples/tree/main/c_cxx)** — complete C++ samples, including image models.
-- [Threading](https://onnxruntime.ai/docs/performance/tune-performance/threading.html) — `SetIntraOpNumThreads`; relevant because the webcam loop competes for CPU.
-- [Graph optimizations](https://onnxruntime.ai/docs/performance/model-optimizations/graph-optimizations.html) — `SetGraphOptimizationLevel`, saving the optimized model.
-- [ONNX Runtime docs home](https://onnxruntime.ai/docs/)
+Both ONNX models run through OpenCV's built-in `cv::dnn` module; no separate inference runtime.
+
+- **★ [OpenCV Zoo palm_detection `demo.cpp`](https://github.com/opencv/opencv_zoo/blob/main/models/palm_detection_mediapipe/demo.cpp)** — working `readNet` + `blobFromImageWithParams` + anchor decoding in C++. Port this.
+- **★ [cv::dnn module reference](https://docs.opencv.org/4.x/d6/d0f/group__dnn.html)** — `readNet`, `Net::setInput`, `Net::forward` (multiple outputs via `getUnconnectedOutLayersNames`), `blobFromImageWithParams` (needs OpenCV ≥ 4.8), `NMSBoxes`.
+- [Image2BlobParams](https://docs.opencv.org/4.x/d9/d3c/structcv_1_1dnn_1_1Image2BlobParams.html) — `scalefactor`, `swapRB`, `datalayout` (NHWC/NCHW), `paddingmode`.
 - [ONNX operator/IR reference](https://onnx.ai/onnx/) — when a model's inputs/outputs or ops are unclear.
 
-Watch for: tensor layout (NHWC vs NCHW — check with Netron, §9), input normalization (`[0,1]` vs `[-1,1]`), and on Windows, `ORTCHAR_T` is `wchar_t`, so model paths are `std::wstring` / `L"..."`.
+Watch for: tensor layout (the MediaPipe models are NHWC — check with Netron, §9), input normalization (`[0,1]` vs `[-1,1]`), BGR→RGB (`swapRB = true`).
 
 ---
 
@@ -80,7 +79,7 @@ Watch for: tensor layout (NHWC vs NCHW — check with Netron, §9), input normal
 
 ### Basics
 
-- **★ [Mat — the basic image container](https://docs.opencv.org/4.x/d6/d6d/tutorial_mat_the_basic_image_container.html)** — ownership, reference counting, `clone()`, continuous memory (matters when handing pixels to ONNX Runtime).
+- **★ [Mat — the basic image container](https://docs.opencv.org/4.x/d6/d6d/tutorial_mat_the_basic_image_container.html)** — ownership, reference counting, `clone()`, continuous memory (matters when building input blobs).
 - [Installation on Windows](https://docs.opencv.org/4.x/d3/d52/tutorial_windows_install.html)
 
 ### Video capture
@@ -91,7 +90,6 @@ Watch for: tensor layout (NHWC vs NCHW — check with Netron, §9), input normal
 ### Image processing
 
 - **★ [Geometric transforms](https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html)** — `resize`, `getRotationMatrix2D`, `warpAffine`, `invertAffineTransform`: the rotated hand crop and mapping landmarks back to the frame.
-- [cv::dnn](https://docs.opencv.org/4.x/d6/d0f/group__dnn.html) — only for `blobFromImage` (resize + normalize + HWC→CHW in one call) and `NMSBoxes`. Inference itself stays in ONNX Runtime.
 
 ### Drawing and display
 
