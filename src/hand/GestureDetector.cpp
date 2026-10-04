@@ -1,1 +1,0 @@
-#include "hand/GestureDetector.h"
