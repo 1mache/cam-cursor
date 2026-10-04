@@ -46,7 +46,8 @@ add_executable(${EXECUTABLE_NAME})
 add_subdirectory(src)
 
 target_compile_options(${EXECUTABLE_NAME} PRIVATE /utf-8)
-target_compile_definitions(${EXECUTABLE_NAME} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(${EXECUTABLE_NAME} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX
+                           MODEL_DIR="${PROJECT_SOURCE_DIR}/models")
 
 target_link_libraries(
     ${EXECUTABLE_NAME}

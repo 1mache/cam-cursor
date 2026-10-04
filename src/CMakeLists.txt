@@ -3,6 +3,7 @@ target_sources(
     ${EXECUTABLE_NAME}
     PRIVATE
     main.cpp
+    PalmDetector.cpp
 )
 
 target_include_directories(
