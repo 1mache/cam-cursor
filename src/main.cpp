@@ -7,6 +7,7 @@
 #include <chrono>
 #include <iostream>
 
+#include "HandPoseEstimator.hpp"
 #include "PalmDetector.hpp"
 
 // default camera
@@ -14,13 +15,15 @@ static constexpr int DEVICE_ID = 0;
 static constexpr int API_ID    = cv::CAP_ANY;
 static constexpr int ESC_KEY   = 27;
 
-// MODEL_DIR is set by CMake to <repo>/models, so the exe finds the model
+// MODEL_DIR is set by CMake to <repo>/models, so the exe finds the models
 // no matter which directory it is started from.
 static const std::string PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
+static const std::string HAND_MODEL_PATH = MODEL_DIR "/handpose_estimation_mediapipe_2023feb.onnx";
 
 int main()
 {
     PalmDetector palmDetector(PALM_MODEL_PATH);
+    HandPoseEstimator handEstimator(HAND_MODEL_PATH);
 
     cv::Mat frame;
     cv::VideoCapture capture;
@@ -48,14 +51,22 @@ int main()
         cv::Mat ff;
         cv::flip(frame, ff, 1);
 
-        std::vector<std::vector<float>> palms = palmDetector.infer(ff);
+        // Two stages: find palms, then estimate the full hand around each one.
+        std::vector<std::vector<float>> hands;
+        for(const auto& palm : palmDetector.infer(ff))
+        {
+            if(auto hand = handEstimator.infer(ff, palm))
+            {
+                hands.push_back(*hand);
+            }
+        }
 
-        // FPS of the whole loop (capture + detection + drawing), not just the model.
+        // FPS of the whole loop (capture + detection + drawing), not just the models.
         auto now = std::chrono::steady_clock::now();
         float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
         lastFrameTime = now;
 
-        cv::imshow("Live cam", visualize(ff, palms, false, fps));
+        cv::imshow("Live cam", visualizeHands(ff, hands, false, fps));
         if(cv::waitKey(5) == ESC_KEY)
         {
             std::cout << "Esc pressed. Terminating.";

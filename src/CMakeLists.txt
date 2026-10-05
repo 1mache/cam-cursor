@@ -4,6 +4,7 @@ target_sources(
     PRIVATE
     main.cpp
     PalmDetector.cpp
+    HandPoseEstimator.cpp
 )
 
 target_include_directories(
