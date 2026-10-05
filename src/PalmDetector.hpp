@@ -53,6 +53,6 @@ private:
  * results: output of PalmDetector::infer for this image.
  * fps:     drawn in the top-left corner when > 0.
  */
-cv::Mat visualize(const cv::Mat& image,
+cv::Mat visualizePalms(const cv::Mat& image,
                   const std::vector<std::vector<float>>& results,
                   bool print_results = false, float fps = 0.0f);

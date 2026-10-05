@@ -190,7 +190,7 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
     return results;
 }
 
-cv::Mat visualize(const cv::Mat& image,
+cv::Mat visualizePalms(const cv::Mat& image,
                   const std::vector<std::vector<float>>& results,
                   bool print_results, float fps) {
     cv::Mat output = image.clone();
