@@ -1,4 +1,4 @@
-# HandMouse
+# cam-cursor
 
 Native Windows C++20 app (planned): webcam capture with OpenCV → hand landmarks via OpenCV DNN (ONNX models) → gesture detection → mouse cursor control through Win32.
 
@@ -44,9 +44,9 @@ From **Developer PowerShell for VS 2022**. This sets up the SDK and STL paths th
 
 ```powershell
 cmake --preset x64-debug
-cmake --build --preset default-build-windows   # -> build-x64-debug\HandMouse.exe
+cmake --build --preset default-build-windows   # -> build-x64-debug\cam-cursor.exe
 cmake --preset x64-release
-cmake --build --preset release-build-windows   # -> build-x64-release\HandMouse.exe
+cmake --build --preset release-build-windows   # -> build-x64-release\cam-cursor.exe
 ```
 
 Warnings are errors in Debug (`ENABLE_WARNINGS_AS_ERRORS`, see `cmake/Warnings.cmake`); Release builds skip the extra warnings.

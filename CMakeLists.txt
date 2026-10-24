@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21) # $<TARGET_RUNTIME_DLLS>
 
 project(
-    "HandMouse"
+    "cam-cursor"
     VERSION 0.1.0
     LANGUAGES CXX)
 
@@ -17,7 +17,7 @@ option(ENABLE_WARNINGS_AS_ERRORS "Enable to treat warnings as errors." ON)
 option(ENABLE_UNUSED_WARNINGS "Enable -Wunused warnings." OFF)
 
 # Project/Library Names
-set(EXECUTABLE_NAME "HandMouse")
+set(EXECUTABLE_NAME "cam-cursor")
 
 # CMAKE MODULES
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/")
@@ -30,7 +30,7 @@ endif()
 # Prebuilt OpenCV binaries use the MSVC ABI: cl or clang-cl only.
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR
-        "HandMouse needs an MSVC-ABI x64 compiler (clang-cl or cl). "
+        "cam-cursor needs an MSVC-ABI x64 compiler (clang-cl or cl). "
         "MinGW toolchains cannot link the prebuilt OpenCV binaries.")
 endif()
 
