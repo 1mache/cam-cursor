@@ -16,6 +16,8 @@ static constexpr int DEVICE_ID = 0;
 static constexpr int API_ID    = cv::CAP_ANY;
 static constexpr int ESC_KEY   = 27;
 
+static constexpr int PIC_IN_PIC_DIMS = 160;
+
 // MODEL_DIR is set by CMake to <repo>/models, so the exe finds the models
 // no matter which directory it is started from.
 static const std::string PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
@@ -56,7 +58,7 @@ int main()
         // Detect on the mirrored frame so drawn results line up with it.
         cv::Mat ff;
         cv::flip(frame, ff, 1);
-
+    
         // Two stages: find palms, then estimate the full hand around each one.
         std::vector<std::vector<float>> hands;
         std::vector<std::vector<float>> palms;
@@ -91,7 +93,22 @@ int main()
         lastFrameTime = now;
 
         cv::Mat vis = visualizeHands(ff, hands, false, fps);
-
+        if(!hands.empty())
+        {
+            auto x = hands[0][0], y = hands[0][1], w = hands[0][2] - x, h = hands[0][3] - y;
+            cv::Rect2f hand_rect{x, y, w, h};
+            // trim to window rect (model can guess out of bounds)
+            hand_rect &= {0 ,0 ,float(vis.cols), float(vis.rows)};
+            cv::Mat hand_roi = vis(cv::Rect(hand_rect));
+            if(!hand_roi.empty())
+            {
+                cv::Mat show_roi{};
+                auto dim = PIC_IN_PIC_DIMS;
+                cv::resize(hand_roi, show_roi, cv::Size(dim,dim));
+                show_roi.copyTo(vis(cv::Rect{vis.cols - dim, 0, dim, dim}));
+            }           
+        }
+    
         cv::imshow("Live cam", vis);
         if(cv::waitKey(5) == ESC_KEY || cv::getWindowProperty("Live cam", cv::WND_PROP_VISIBLE) < 1)
         {
