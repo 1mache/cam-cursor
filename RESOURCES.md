@@ -1,20 +1,28 @@
 # Resources
 
-Curated references for building HandMouse. Items marked **★** are the essential ones — read those first; the rest are for when you hit that part of the project.
+Curated references for building cam-cursor. Items marked **★** are the essential ones — read those first; the rest are for when you hit that part of the project.
 
 Versions this repo is tested with: OpenCV 5.0.0, clang-cl 21, CMake 4.0. OpenCV links below point at the `4.x` docs where the API is unchanged; the [5.x docs](https://docs.opencv.org/5.x/) mirror the same structure.
 
 ## Contents
 
-1. [How the pieces fit](#1-how-the-pieces-fit)
-2. [Hand-tracking models](#2-hand-tracking-models)
-3. [OpenCV DNN inference](#3-opencv-dnn-inference)
-4. [OpenCV](#4-opencv)
-5. [Smoothing and gestures](#5-smoothing-and-gestures)
-6. [Windows mouse input](#6-windows-mouse-input)
-7. [C++](#7-c)
-8. [CMake and toolchain](#8-cmake-and-toolchain)
-9. [Tools, debugging, testing](#9-tools-debugging-testing)
+- [Resources](#resources)
+  - [Contents](#contents)
+  - [1. How the pieces fit](#1-how-the-pieces-fit)
+  - [2. Hand-tracking models](#2-hand-tracking-models)
+    - [Get ONNX models](#get-onnx-models)
+    - [Understand the pipeline](#understand-the-pipeline)
+  - [3. OpenCV DNN inference](#3-opencv-dnn-inference)
+  - [4. OpenCV](#4-opencv)
+    - [Basics](#basics)
+    - [Video capture](#video-capture)
+    - [Image processing](#image-processing)
+    - [Drawing and display](#drawing-and-display)
+  - [5. Smoothing and gestures](#5-smoothing-and-gestures)
+  - [6. Windows mouse input](#6-windows-mouse-input)
+  - [7. C++](#7-c)
+  - [8. CMake and toolchain](#8-cmake-and-toolchain)
+  - [9. Tools, debugging, testing](#9-tools-debugging-testing)
 
 ---
 
