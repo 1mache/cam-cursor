@@ -10,7 +10,8 @@
 #include <iostream>
 #include <utility>
 
-namespace {
+namespace
+{
 
 // Palm landmark indices (PalmDetector order) used to find the hand's rotation.
 constexpr size_t PALM_BASE = 0;
@@ -60,7 +61,8 @@ Crop cropAndPad(const cv::Mat& image, cv::Point2f tl, cv::Point2f br,
                           std::clamp(static_cast<int>(center.y - half_size.y), 0, image.rows));
     crop.br = cv::Point2i(std::clamp(static_cast<int>(center.x + half_size.x), 0, image.cols),
                           std::clamp(static_cast<int>(center.y + half_size.y), 0, image.rows));
-    if (crop.br.x <= crop.tl.x || crop.br.y <= crop.tl.y) {
+    if (crop.br.x <= crop.tl.x || crop.br.y <= crop.tl.y)
+    {
         return crop;
     }
 
@@ -81,14 +83,17 @@ Crop cropAndPad(const cv::Mat& image, cv::Point2f tl, cv::Point2f br,
 
 HandPoseEstimator::HandPoseEstimator(const std::string& modelPath, float confThreshold)
     : conf_threshold(confThreshold),
-      input_size(224, 224) {
+      input_size(224, 224)
+{
     model = cv::dnn::readNet(modelPath);
 }
 
 std::optional<std::vector<float>> HandPoseEstimator::infer(const cv::Mat& image,
-                                                           const std::vector<float>& palm) {
+                                                           const std::vector<float>& palm)
+{
     auto prepared = preprocess(image, palm);
-    if (!prepared) {
+    if (!prepared)
+    {
         return std::nullopt;
     }
     auto& [blob, info] = *prepared;
@@ -108,10 +113,12 @@ std::optional<std::vector<float>> HandPoseEstimator::infer(const cv::Mat& image,
  * Returns nothing if the palm box lies outside the image.
  */
 std::optional<std::pair<cv::Mat, HandPoseEstimator::CropInfo>>
-HandPoseEstimator::preprocess(const cv::Mat& image, const std::vector<float>& palm) {
+HandPoseEstimator::preprocess(const cv::Mat& image, const std::vector<float>& palm)
+{
     Crop first = cropAndPad(image, {palm[0], palm[1]}, {palm[2], palm[3]},
                             {0.0f, 0.0f}, PALM_BOX_PRE_ENLARGE_FACTOR, true);
-    if (first.image.empty()) {
+    if (first.image.empty())
+    {
         return std::nullopt;
     }
 
@@ -121,7 +128,8 @@ HandPoseEstimator::preprocess(const cv::Mat& image, const std::vector<float>& pa
     // From here on, coordinates are relative to the first crop.
     cv::Point2f center = (cv::Point2f(first.tl) + cv::Point2f(first.br)) * 0.5f - info.pad_bias;
     std::vector<cv::Point2f> palm_landmarks;
-    for (size_t j = 0; j < 7; j++) {
+    for (size_t j = 0; j < 7; j++)
+    {
         palm_landmarks.emplace_back(palm[4 + j * 2] - info.pad_bias.x,
                                     palm[4 + j * 2 + 1] - info.pad_bias.y);
     }
@@ -144,13 +152,15 @@ HandPoseEstimator::preprocess(const cv::Mat& image, const std::vector<float>& pa
     cv::transform(palm_landmarks, rotated_landmarks, info.rotation_matrix);
     cv::Point2f lo = rotated_landmarks[0];
     cv::Point2f hi = rotated_landmarks[0];
-    for (const auto& p : rotated_landmarks) {
+    for (const auto& p : rotated_landmarks)
+    {
         lo = {std::min(lo.x, p.x), std::min(lo.y, p.y)};
         hi = {std::max(hi.x, p.x), std::max(hi.y, p.y)};
     }
     Crop second = cropAndPad(rotated_image, lo, hi, PALM_BOX_SHIFT_VECTOR,
                              PALM_BOX_ENLARGE_FACTOR, false);
-    if (second.image.empty()) {
+    if (second.image.empty())
+    {
         return std::nullopt;
     }
     info.rotated_box_tl = cv::Point2f(second.tl);
@@ -182,13 +192,15 @@ HandPoseEstimator::preprocess(const cv::Mat& image, const std::vector<float>& pa
  * confidence is below the threshold.
  */
 std::optional<std::vector<float>> HandPoseEstimator::postprocess(
-    const std::vector<cv::Mat>& output_blobs, const CropInfo& info) {
+    const std::vector<cv::Mat>& output_blobs, const CropInfo& info)
+{
     const float* landmarks = output_blobs[0].ptr<float>();
     float conf = output_blobs[1].ptr<float>()[0];
     float handedness = output_blobs[2].ptr<float>()[0];
     const float* world_landmarks = output_blobs[3].ptr<float>();
 
-    if (conf < conf_threshold) {
+    if (conf < conf_threshold)
+    {
         return std::nullopt;
     }
 
@@ -203,7 +215,8 @@ std::optional<std::vector<float>> HandPoseEstimator::postprocess(
     const auto r01 = static_cast<float>(coords_rotation.at<double>(0, 1));
     const auto r10 = static_cast<float>(coords_rotation.at<double>(1, 0));
     const auto r11 = static_cast<float>(coords_rotation.at<double>(1, 1));
-    auto rotate = [&](float x, float y) {
+    auto rotate = [&](float x, float y)
+    {
         return cv::Point2f(x * r00 + y * r10, x * r01 + y * r11);
     };
 
@@ -226,7 +239,8 @@ std::optional<std::vector<float>> HandPoseEstimator::postprocess(
 
     cv::Point2f lo(FLT_MAX, FLT_MAX);
     cv::Point2f hi(-FLT_MAX, -FLT_MAX);
-    for (int i = 0; i < NUM_LANDMARKS * 3; i += 3) {
+    for (int i = 0; i < NUM_LANDMARKS * 3; i += 3)
+    {
         // Crop pixels, centered on the crop -> rotate back -> image pixels.
         cv::Point2f p = rotate((landmarks[i] - half_w) * scale,
                                (landmarks[i + 1] - half_h) * scale) + origin;
@@ -260,7 +274,8 @@ std::optional<std::vector<float>> HandPoseEstimator::postprocess(
 
 cv::Mat visualizeHands(const cv::Mat& image,
                        const std::vector<std::vector<float>>& hands,
-                       bool print_results, float fps) {
+                       bool print_results, float fps)
+{
     // Bones as landmark index pairs: wrist to each finger base, then along each finger.
     static constexpr std::array<std::pair<int, int>, 20> BONES = {{
         {0, 1}, {1, 2}, {2, 3}, {3, 4},
@@ -272,19 +287,22 @@ cv::Mat visualizeHands(const cv::Mat& image,
 
     cv::Mat output = image.clone();
 
-    if (fps > 0) {
+    if (fps > 0)
+    {
         cv::putText(output, cv::format("FPS: %.2f", static_cast<double>(fps)), cv::Point(0, 15),
                     cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255));
     }
 
-    for (size_t i = 0; i < hands.size(); i++) {
+    for (size_t i = 0; i < hands.size(); i++)
+    {
         const std::vector<float>& hand = hands[i];
         const float* screen = hand.data() + 4;
         const char* handedness = hand[130] <= 0.5f ? "Left" : "Right";
         cv::Point tl(static_cast<int>(hand[0]), static_cast<int>(hand[1]));
         cv::Point br(static_cast<int>(hand[2]), static_cast<int>(hand[3]));
 
-        auto point = [&](int j) {
+        auto point = [&](int j)
+        {
             return cv::Point(static_cast<int>(screen[j * 3]), static_cast<int>(screen[j * 3 + 1]));
         };
 
@@ -292,24 +310,28 @@ cv::Mat visualizeHands(const cv::Mat& image,
         cv::putText(output, handedness, tl + cv::Point(0, 12),
                     cv::FONT_HERSHEY_DUPLEX, 0.5, cv::Scalar(0, 0, 255));
 
-        for (const auto& [a, b] : BONES) {
+        for (const auto& [a, b] : BONES)
+        {
             cv::line(output, point(a), point(b), cv::Scalar(255, 255, 255), 2);
         }
 
         // Closer joints (more negative z) get bigger dots.
-        for (int j = 0; j < NUM_LANDMARKS; j++) {
+        for (int j = 0; j < NUM_LANDMARKS; j++)
+        {
             int radius = std::clamp(5 - static_cast<int>(std::floor(screen[j * 3 + 2] / 5.0f)), 0, 14);
             cv::circle(output, point(j), radius, cv::Scalar(0, 0, 255), -1);
         }
 
-        if (print_results) {
+        if (print_results)
+        {
             std::cout << "-----------hand " << i + 1 << "-----------\n";
             std::cout << "conf: " << hand[131] << "\n";
             std::cout << "handedness: " << handedness << "\n";
             std::cout << "hand box: [" << hand[0] << ", " << hand[1] << ", "
                       << hand[2] << ", " << hand[3] << "]\n";
             std::cout << "hand landmarks:\n";
-            for (int j = 0; j < NUM_LANDMARKS; j++) {
+            for (int j = 0; j < NUM_LANDMARKS; j++)
+            {
                 std::cout << "\t(" << screen[j * 3] << ", " << screen[j * 3 + 1]
                           << ", " << screen[j * 3 + 2] << ")\n";
             }

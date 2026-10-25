@@ -9,14 +9,16 @@ PalmDetector::PalmDetector(const std::string& modelPath, float nmsThreshold,
                            float scoreThreshold)
     : nms_threshold(nmsThreshold),
       score_threshold(scoreThreshold),
-      input_size(192, 192) {
+      input_size(192, 192) 
+{
     // Runs on OpenCV's built-in CPU engine (the default backend/target).
     // The model is small enough that a GPU is not needed.
     model = cv::dnn::readNet(modelPath);
     anchors = loadAnchors();
 }
 
-std::vector<std::vector<float>> PalmDetector::infer(const cv::Mat& image) {
+std::vector<std::vector<float>> PalmDetector::infer(const cv::Mat& image) 
+{
     auto [blob, pad_bias] = preprocess(image);
     model.setInput(blob);
     std::vector<cv::Mat> outputs;
@@ -34,14 +36,16 @@ std::vector<std::vector<float>> PalmDetector::infer(const cv::Mat& image) {
  * Returns the tensor and the size of the left/top bars, measured in
  * original image pixels, so postprocess can remove them again.
  */
-std::pair<cv::Mat, cv::Point2f> PalmDetector::preprocess(const cv::Mat& image) {
+std::pair<cv::Mat, cv::Point2f> PalmDetector::preprocess(const cv::Mat& image) 
+{
     cv::Point2i pad_bias(0, 0);
     float ratio =
         std::min(static_cast<float>(input_size.width) / static_cast<float>(image.cols),
                  static_cast<float>(input_size.height) / static_cast<float>(image.rows));
 
     cv::Mat processed_image;
-    if (image.rows != input_size.height || image.cols != input_size.width) {
+    if (image.rows != input_size.height || image.cols != input_size.width) 
+    {
         cv::Size ratio_size(static_cast<int>(static_cast<float>(image.cols) * ratio),
                             static_cast<int>(static_cast<float>(image.rows) * ratio));
         cv::resize(image, processed_image, ratio_size);
@@ -52,11 +56,14 @@ std::pair<cv::Mat, cv::Point2f> PalmDetector::preprocess(const cv::Mat& image) {
         pad_bias.x = pad_w / 2;
         pad_bias.y = pad_h / 2;
 
-        cv::copyMakeBorder(processed_image, processed_image, pad_bias.y,
-                           pad_h - pad_bias.y, pad_bias.x,
-                           pad_w - pad_bias.x, cv::BORDER_CONSTANT,
+        cv::copyMakeBorder(processed_image, processed_image,
+                        // top,        bottom,             left,       right 
+                           pad_bias.y, pad_h - pad_bias.y, pad_bias.x, pad_w - pad_bias.x, 
+                           cv::BORDER_CONSTANT,
                            cv::Scalar(0, 0, 0));
-    } else {
+    } 
+    else 
+    {
         processed_image = image.clone();
     }
 
@@ -92,8 +99,10 @@ std::pair<cv::Mat, cv::Point2f> PalmDetector::preprocess(const cv::Mat& image) {
  * Returns one result per palm, layout described in PalmDetector.hpp.
  */
 std::vector<std::vector<float>> PalmDetector::postprocess(
-    const std::vector<cv::Mat>& output_blobs, const cv::Size& original_size,
-    const cv::Point2f& pad_bias) {
+    const std::vector<cv::Mat>& output_blobs, 
+    const cv::Size& original_size,
+    const cv::Point2f& pad_bias) 
+{
     cv::Mat scores =
         output_blobs[1].reshape(1, static_cast<int>(output_blobs[1].total()));
     cv::Mat boxes =
@@ -109,7 +118,8 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
     const float in_w = static_cast<float>(input_size.width);
     const float in_h = static_cast<float>(input_size.height);
 
-    for (int i = 0; i < scores.rows; i++) {
+    for (int i = 0; i < scores.rows; i++) 
+    {
         // Sigmoid: raw logit -> probability 0..1.
         float score = 1.0f / (1.0f + std::exp(-scores.at<float>(i, 0)));
 
@@ -132,14 +142,16 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
             (cxy_delta.x + wh_delta.x / 2 + anchor.x) * scale - pad_bias.x,
             (cxy_delta.y + wh_delta.y / 2 + anchor.y) * scale - pad_bias.y);
 
-        if (score > score_threshold) {
+        if (score > score_threshold) 
+        {
             score_vec.push_back(score);
             boxes_vec.push_back(
                 cv::Rect2f(xy1.x, xy1.y, xy2.x - xy1.x, xy2.y - xy1.y));
 
             // Landmarks are decoded the same way as the box center.
             std::vector<cv::Point2f> landmarks;
-            for (int j = 0; j < 7; j++) {
+            for (int j = 0; j < 7; j++) 
+            {
                 float dx =
                     landmark_delta.at<float>(j * 2) / in_w;
                 float dy =
@@ -161,7 +173,8 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
     // Keep the best box and drop the ones that overlap it too much.
     std::vector<int> indices;
     std::vector<cv::Rect> boxes_int;
-    for (const auto& box : boxes_vec) {
+    for (const auto& box : boxes_vec) 
+    {
         boxes_int.push_back(cv::Rect(
             static_cast<int>(box.x), static_cast<int>(box.y),
             static_cast<int>(box.width), static_cast<int>(box.height)));
@@ -171,7 +184,8 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
 
     // Flatten each surviving palm into [x1, y1, x2, y2, 14 landmark coords, score].
     std::vector<std::vector<float>> results;
-    for (int index : indices) {
+    for (int index : indices) 
+    {
         const auto idx = static_cast<size_t>(index);
         std::vector<float> result;
         result.push_back(boxes_vec[idx].x);
@@ -179,7 +193,8 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
         result.push_back(boxes_vec[idx].x + boxes_vec[idx].width);
         result.push_back(boxes_vec[idx].y + boxes_vec[idx].height);
 
-        for (const auto& point : landmarks_vec[idx]) {
+        for (const auto& point : landmarks_vec[idx]) 
+        {
             result.push_back(point.x);
             result.push_back(point.y);
         }
@@ -192,15 +207,18 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
 
 cv::Mat visualizePalms(const cv::Mat& image,
                   const std::vector<std::vector<float>>& results,
-                  bool print_results, float fps) {
+                  bool print_results, float fps) 
+{
     cv::Mat output = image.clone();
 
-    if (fps > 0) {
+    if (fps > 0) 
+    {
         cv::putText(output, cv::format("FPS: %.2f", static_cast<double>(fps)), cv::Point(0, 15),
                     cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255));
     }
 
-    for (size_t i = 0; i < results.size(); i++) {
+    for (size_t i = 0; i < results.size(); i++) 
+    {
         const std::vector<float>& result = results[i];
         float score = result.back();
 
@@ -216,19 +234,22 @@ cv::Mat visualizePalms(const cv::Mat& image,
                               static_cast<int>(result[1]) + 12),
                     cv::FONT_HERSHEY_DUPLEX, 0.5, cv::Scalar(0, 255, 0));
 
-        for (size_t j = 0; j < 7; j++) {
+        for (size_t j = 0; j < 7; j++) 
+        {
             cv::Point point(static_cast<int>(result[4 + j * 2]),
                             static_cast<int>(result[4 + j * 2 + 1]));
             cv::circle(output, point, 2, cv::Scalar(0, 0, 255), 2);
         }
 
-        if (print_results) {
+        if (print_results) 
+        {
             std::cout << "-----------palm " << i + 1 << "-----------\n";
             std::cout << "score: " << score << "\n";
             std::cout << "palm box: [" << result[0] << ", " << result[1] << ", "
                       << result[2] << ", " << result[3] << "]\n";
             std::cout << "palm landmarks:\n";
-            for (size_t j = 0; j < 7; j++) {
+            for (size_t j = 0; j < 7; j++)
+            {
                 std::cout << "\t(" << result[4 + j * 2] << ", "
                           << result[4 + j * 2 + 1] << ")\n";
             }
@@ -249,7 +270,8 @@ cv::Mat visualizePalms(const cv::Mat& image,
  * Anchors in the same cell share a center, hence the repeated values.
  * Generated by MediaPipe's SsdAnchorsCalculator and pasted here as-is.
  */
-std::vector<cv::Point2f> PalmDetector::loadAnchors() {
+std::vector<cv::Point2f> PalmDetector::loadAnchors() 
+{
     std::vector<cv::Point2f> anchors = {
             {0.02083333f, 0.02083333f},
             {0.02083333f, 0.02083333f},
