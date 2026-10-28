@@ -10,6 +10,7 @@
 #include "RAIIClock.hpp"
 #include "HandPoseEstimator.hpp"
 #include "PalmDetector.hpp"
+#include "OutputTranslation.hpp"
 
 // default camera
 static constexpr int DEVICE_ID = 0;
@@ -95,7 +96,10 @@ int main()
         cv::Mat vis = visualizeHands(ff, hands, false, fps);
         if(!hands.empty())
         {
-            auto x = hands[0][0], y = hands[0][1], w = hands[0][2] - x, h = hands[0][3] - y;
+            auto& hand = hands[0];
+            auto& palm = palms[0];
+
+            auto x = hand[0], y = hand[1], w = hand[2] - x, h = hand[3] - y;
             cv::Rect2f hand_rect{x, y, w, h};
             // trim to window rect (model can guess out of bounds)
             hand_rect &= {0 ,0 ,float(vis.cols), float(vis.rows)};
@@ -106,7 +110,27 @@ int main()
                 auto dim = PIC_IN_PIC_DIMS;
                 cv::resize(hand_roi, show_roi, cv::Size(dim,dim));
                 show_roi.copyTo(vis(cv::Rect{vis.cols - dim, 0, dim, dim}));
-            }           
+            }
+            
+            cv::Rect palm_bounds  = getPalmBoundingBox(palm);
+            cv::Point3i thumb_tip = getHandJointCoords(hand,3);
+
+            bool active = false;
+            if(palm_bounds.y < thumb_tip.y && thumb_tip.y < palm_bounds.y + palm_bounds.height
+            && palm_bounds.x < thumb_tip.x && thumb_tip.x < palm_bounds.x + palm_bounds.width)
+            {
+                if(!active)
+                {
+                    active = true;
+                    std::cout << "Active!" << '\n';
+
+                }
+            }
+            else
+            {
+                active = false;
+                std::cout << "Inactive. Awaiting gesture" << '\n';
+            }
         }
     
         cv::imshow("Live cam", vis);
