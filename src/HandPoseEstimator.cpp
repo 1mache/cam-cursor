@@ -224,11 +224,10 @@ std::optional<std::vector<float>> HandPoseEstimator::postprocess(
     // sits in the original image: undo the rotation, then the first crop.
     cv::Mat inverse;
     cv::invertAffineTransform(info.rotation_matrix, inverse);
-    cv::Point2d c = cv::Point2d(info.rotated_box_tl + info.rotated_box_br) * 0.5;
-    cv::Point2f original_center(
-        static_cast<float>(inverse.at<double>(0, 0) * c.x + inverse.at<double>(0, 1) * c.y + inverse.at<double>(0, 2)),
-        static_cast<float>(inverse.at<double>(1, 0) * c.x + inverse.at<double>(1, 1) * c.y + inverse.at<double>(1, 2)));
-    cv::Point2f origin = original_center + info.pad_bias;
+    // transform takes in vectors so we create vectors of 1 element
+    std::vector<cv::Point2f> v_center{((info.rotated_box_tl + info.rotated_box_br) * 0.5)}, v_back;
+    cv::transform(v_center, v_back, inverse);
+    cv::Point2f origin = v_back[0] + info.pad_bias;
 
     // box + screen landmarks + world landmarks + handedness + confidence
     std::vector<float> result(4 + NUM_LANDMARKS * 3 * 2 + 2);
