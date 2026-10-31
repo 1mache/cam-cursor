@@ -7,10 +7,10 @@
 #include <iostream>
 #include <numeric>
 
-#include "RAIIClock.hpp"
 #include "HandPoseEstimator.hpp"
-#include "PalmDetector.hpp"
 #include "OutputTranslation.hpp"
+#include "PalmDetector.hpp"
+#include "RAIIClock.hpp"
 
 // default camera
 static constexpr int DEVICE_ID = 0;
@@ -23,6 +23,8 @@ static constexpr int PIC_IN_PIC_DIMS = 160;
 // no matter which directory it is started from.
 static const std::string PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
 static const std::string HAND_MODEL_PATH = MODEL_DIR "/handpose_estimation_mediapipe_2023feb.onnx";
+
+void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis);
 
 int main()
 {
@@ -99,19 +101,8 @@ int main()
             auto& hand = hands[0];
             auto& palm = palms[0];
 
-            auto x = hand[0], y = hand[1], w = hand[2] - x, h = hand[3] - y;
-            cv::Rect2f hand_rect{x, y, w, h};
-            // trim to window rect (model can guess out of bounds)
-            hand_rect &= {0 ,0 ,float(vis.cols), float(vis.rows)};
-            cv::Mat hand_roi = vis(cv::Rect(hand_rect));
-            if(!hand_roi.empty())
-            {
-                cv::Mat show_roi{};
-                auto dim = PIC_IN_PIC_DIMS;
-                cv::resize(hand_roi, show_roi, cv::Size(dim,dim));
-                show_roi.copyTo(vis(cv::Rect{vis.cols - dim, 0, dim, dim}));
-            }
-            
+            zoomInOnHand(hand, vis);
+
             cv::Rect palm_bounds  = getPalmBoundingBox(palm);
             cv::Point3i thumb_tip = getHandJointCoords(hand,3);
 
@@ -148,4 +139,22 @@ int main()
     std::cout << "Avg palm inference: " << average(palm_inf_millis) << " ms\n"
               << "Avg hand inference: " << average(hand_inf_millis) << " ms\n";
     return 0;
+}
+
+void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis)
+{
+    auto x = hand[0], y = hand[1], w = hand[2] - x, h = hand[3] - y;
+    cv::Rect2f hand_rect{x, y, w, h};
+    // trim to window rect (model can guess out of bounds)
+    hand_rect &= {0, 0, float(vis.cols), float(vis.rows)};
+    // roi - region of interest
+    cv::Mat hand_roi = vis(cv::Rect(hand_rect));
+    if (!hand_roi.empty())
+    {
+        cv::Mat show_roi{};
+        // resize to picture in picture size
+        auto dim = PIC_IN_PIC_DIMS;
+        cv::resize(hand_roi, show_roi, cv::Size(dim, dim));
+        show_roi.copyTo(vis(cv::Rect{vis.cols - dim, 0, dim, dim}));
+    }
 }
