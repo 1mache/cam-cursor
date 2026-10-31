@@ -4,8 +4,10 @@
 void Controller::setState(const std::vector<float>& palm,
                           const std::vector<float>& handpose)
 {
-    cv::Rect palm_bounds  = getPalmBoundingBox(palm);
-    cv::Point3i thumb_tip = getHandJointCoords(handpose, THUMB_JOINT3);
+    auto palm_bounds  = getPalmBoundingBox(palm);
+    auto thumb_top    = getHandJointCoords(handpose, THUMB_JOINT3);
+    auto thumb_mid    = getHandJointCoords(handpose, THUMB_JOINT2);
 
-    _active = point_in_bounds(thumb_tip, palm_bounds);
+    _active = point_in_bounds(thumb_top, palm_bounds) &&
+              point_in_bounds(thumb_mid, palm_bounds);
 }
