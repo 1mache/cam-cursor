@@ -10,7 +10,7 @@
 
 #include "Constants.hpp"
 #include "HandPoseEstimator.hpp"
-#include "OutputTranslation.hpp"
+#include "Controller.hpp"
 #include "PalmDetector.hpp"
 #include "RAIIClock.hpp"
 
@@ -44,11 +44,13 @@ int main()
     }
 
     auto lastFrameTime = std::chrono::steady_clock::now();
-
+    
     std::vector<uint16_t> palm_inf_millis;
     palm_inf_millis.reserve(10000);
     std::vector<uint16_t> hand_inf_millis;
     hand_inf_millis.reserve(10000);
+    
+    Controller controller{};
 
     while(true)
     {
@@ -104,28 +106,16 @@ int main()
             auto& palm = palms[0];
 
             zoomInOnHand(hand, vis);
-
-            cv::Rect palm_bounds  = getPalmBoundingBox(palm);
-            cv::Point3i thumb_tip = getHandJointCoords(hand, THUMB_JOINT3);
-
-            bool active = false;
-            if(palm_bounds.y < thumb_tip.y && thumb_tip.y < palm_bounds.y + palm_bounds.height
-            && palm_bounds.x < thumb_tip.x && thumb_tip.x < palm_bounds.x + palm_bounds.width)
-            {
-                if(!active)
-                {
-                    active = true;
-                    std::cout << "Active!" << '\n';
-
-                }
-            }
-            else
-            {
-                active = false;
-                std::cout << "Inactive. Awaiting gesture" << '\n';
-            }
+            
+            controller.setState(palm, hand);
         }
-    
+        
+        if(controller.is_active())
+        {
+            // draw a debug circle when controller active
+            cv::circle(vis, cv::Point{10, 30}, 10, cv::Scalar{255,100,0}, cv::FILLED);
+        }
+
         cv::imshow("Live cam", vis);
         if(cv::waitKey(5) == ESC_KEY || cv::getWindowProperty("Live cam", cv::WND_PROP_VISIBLE) < 1)
         {

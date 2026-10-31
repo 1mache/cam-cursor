@@ -6,6 +6,7 @@ target_sources(
     PalmDetector.cpp
     HandPoseEstimator.cpp
     OutputTranslation.cpp
+    Controller.cpp
 )
 
 target_include_directories(
