@@ -4,9 +4,11 @@
 #include <opencv2/highgui.hpp>
 #include <windows.h>
 
+#include <cassert>
 #include <iostream>
 #include <numeric>
 
+#include "Constants.hpp"
 #include "HandPoseEstimator.hpp"
 #include "OutputTranslation.hpp"
 #include "PalmDetector.hpp"
@@ -104,7 +106,7 @@ int main()
             zoomInOnHand(hand, vis);
 
             cv::Rect palm_bounds  = getPalmBoundingBox(palm);
-            cv::Point3i thumb_tip = getHandJointCoords(hand,3);
+            cv::Point3i thumb_tip = getHandJointCoords(hand, THUMB_JOINT3);
 
             bool active = false;
             if(palm_bounds.y < thumb_tip.y && thumb_tip.y < palm_bounds.y + palm_bounds.height
@@ -143,7 +145,8 @@ int main()
 
 void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis)
 {
-    auto x = hand[0], y = hand[1], w = hand[2] - x, h = hand[3] - y;
+    assert(hand.size() == HAND_VEC_SIZE && "zoomInOnHand: bad hand vector size");
+    auto x = hand[BOX_X1], y = hand[BOX_Y1], w = hand[BOX_X2] - x, h = hand[BOX_Y2] - y;
     cv::Rect2f hand_rect{x, y, w, h};
     // trim to window rect (model can guess out of bounds)
     hand_rect &= {0, 0, float(vis.cols), float(vis.rows)};

@@ -1,7 +1,9 @@
 #include "PalmDetector.hpp"
+#include "Constants.hpp"
 
 #include <opencv2/imgproc.hpp>
 
+#include <cassert>
 #include <cmath>
 #include <iostream>
 
@@ -220,24 +222,26 @@ cv::Mat visualizePalms(const cv::Mat& image,
     for (size_t i = 0; i < results.size(); i++) 
     {
         const std::vector<float>& result = results[i];
-        float score = result.back();
+        assert(result.size() == PALM_VEC_SIZE && "visualizePalms: bad palm vector size");
+        float score = result[PALM_SCORE_IDX];
 
         cv::rectangle(
             output,
-            cv::Point(static_cast<int>(result[0]), static_cast<int>(result[1])),
-            cv::Point(static_cast<int>(result[2]), static_cast<int>(result[3])),
+            cv::Point(static_cast<int>(result[BOX_X1]), static_cast<int>(result[BOX_Y1])),
+            cv::Point(static_cast<int>(result[BOX_X2]), static_cast<int>(result[BOX_Y2])),
             cv::Scalar(0, 255, 0), 2);
 
         // Score just inside the box's top-left corner.
         cv::putText(output, cv::format("%.4f", static_cast<double>(score)),
-                    cv::Point(static_cast<int>(result[0]),
-                              static_cast<int>(result[1]) + 12),
+                    cv::Point(static_cast<int>(result[BOX_X1]),
+                              static_cast<int>(result[BOX_Y1]) + 12),
                     cv::FONT_HERSHEY_DUPLEX, 0.5, cv::Scalar(0, 255, 0));
 
-        for (size_t j = 0; j < 7; j++) 
+        for (size_t j = 0; j < MAX_PALM_JOINTS; j++)
         {
-            cv::Point point(static_cast<int>(result[4 + j * 2]),
-                            static_cast<int>(result[4 + j * 2 + 1]));
+            const size_t base = LANDMARKS_START + j * PALM_LANDMARK_STRIDE;
+            cv::Point point(static_cast<int>(result[base]),
+                            static_cast<int>(result[base + 1]));
             cv::circle(output, point, 2, cv::Scalar(0, 0, 255), 2);
         }
 
@@ -245,13 +249,14 @@ cv::Mat visualizePalms(const cv::Mat& image,
         {
             std::cout << "-----------palm " << i + 1 << "-----------\n";
             std::cout << "score: " << score << "\n";
-            std::cout << "palm box: [" << result[0] << ", " << result[1] << ", "
-                      << result[2] << ", " << result[3] << "]\n";
+            std::cout << "palm box: [" << result[BOX_X1] << ", " << result[BOX_Y1] << ", "
+                      << result[BOX_X2] << ", " << result[BOX_Y2] << "]\n";
             std::cout << "palm landmarks:\n";
-            for (size_t j = 0; j < 7; j++)
+            for (size_t j = 0; j < MAX_PALM_JOINTS; j++)
             {
-                std::cout << "\t(" << result[4 + j * 2] << ", "
-                          << result[4 + j * 2 + 1] << ")\n";
+                const size_t base = LANDMARKS_START + j * PALM_LANDMARK_STRIDE;
+                std::cout << "\t(" << result[base] << ", "
+                          << result[base + 1] << ")\n";
             }
         }
     }
