@@ -45,6 +45,8 @@ int main()
         std::cout << "Error: failed to open camera\n";
         return EXIT_FAILURE;
     }
+    capture.set(cv::CAP_PROP_BUFFERSIZE, 1);   // newest frame, not queued old ones
+    capture.set(cv::CAP_PROP_FPS, 60);         // if the camera supports it
     
     auto lastFrameTime = std::chrono::steady_clock::now();
     
