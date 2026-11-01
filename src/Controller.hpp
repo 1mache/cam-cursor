@@ -35,10 +35,12 @@ private:
     const float c_camw;
     const float c_camh;
 
-    cv::Point2f _prev_trackpoint_pos{};
-    bool _active               {false};
-    bool _lmb_pressed          {false};
-    bool _rmb_pressed          {false};
+    // remainder subpixel movement left from previous frame
+    cv::Point2f _remainder           {};
+    cv::Point2f _prev_trackpoint_pos {};
+    bool _active                {false};
+    bool _lmb_pressed           {false};
+    bool _rmb_pressed           {false};
 
-    static constexpr float SENSETIVITY = 6.f;
+    static constexpr float SENSETIVITY = 1.5f;
 };

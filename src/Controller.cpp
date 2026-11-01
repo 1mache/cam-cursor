@@ -52,6 +52,7 @@ void Controller::setState(const std::vector<float>& palm,
     {
         // no movement on frame of activation, prev == curr
         _prev_trackpoint_pos = getTrackingPoint(palm);
+        _remainder = {};
     }
     _active = activate;
 
@@ -77,14 +78,17 @@ void Controller::setState(const std::vector<float>& palm,
 
         float scale_factor = (monW / c_camw) * SENSETIVITY;
         // screen delta movement
-        auto delta_s_x = delta_c_x * scale_factor;
-        auto delta_s_y = delta_c_y * scale_factor;
+        auto delta_s_x = delta_c_x * scale_factor + _remainder.x;
+        auto delta_s_y = delta_c_y * scale_factor + _remainder.y;
 
-        moveCursorTo(
-            static_cast<int>(cursor_x + delta_c_x), 
-            static_cast<int>(cursor_y + delta_c_y)
-        );
+        const float step_x = std::floor(delta_s_x);   // whole pixels to move
+        const float step_y = std::floor(delta_s_y);
+        _remainder.x = delta_s_x - step_x;            // fraction kept, in [0,1)
+        _remainder.y = delta_s_y - step_y;
 
+        moveCursorTo(cursorpos.x + static_cast<int>(step_x),
+                     cursorpos.y + static_cast<int>(step_y));
+                     
         _prev_trackpoint_pos = trackpoint_pos;
     }
 }
