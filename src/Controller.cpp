@@ -7,7 +7,7 @@ namespace
 static constexpr int SCREEN_W = 1920;
 static constexpr int SCREEN_H = 1080;
 
-bool sendCursorTo(int x_px, int y_px)
+bool moveCursorTo(int x_px, int y_px)
 {
     constexpr LONG norm     = 65536LL;
     constexpr LONG halfnorm = norm/2;
@@ -44,14 +44,47 @@ void Controller::setState(const std::vector<float>& palm,
     auto thumb_top    = getHandJointCoords(handpose, THUMB_JOINT3);
     auto thumb_mid    = getHandJointCoords(handpose, THUMB_JOINT2);
 
-    _active = point_in_bounds(thumb_top, palm_bounds) &&
-              point_in_bounds(thumb_mid, palm_bounds);
+    // another variable to detect activation from off to on
+    bool activate = point_in_bounds(thumb_top, palm_bounds) &&
+                    point_in_bounds(thumb_mid, palm_bounds);
+
+    if(!_active and activate)
+    {
+        // no movement on frame of activation, prev == curr
+        _prev_trackpoint_pos = getTrackingPoint(palm);
+    }
+    _active = activate;
 
     if(_active)
     {
-        POINT cursorpoint;
-        //TODO: handle error
-        assert(GetCursorPos(&cursorpoint) != 0 && "Failed to get Cursor position");
-        _prev_cursorpos = cv::Point2f(cursorpoint.x, cursorpoint.y);
+        auto trackpoint_pos = getTrackingPoint(palm);
+        // camera delta movemetnt 
+        float delta_c_x = trackpoint_pos.x - _prev_trackpoint_pos.x;
+        float delta_c_y = trackpoint_pos.y - _prev_trackpoint_pos.y;
+
+        POINT cursorpos;
+        GetCursorPos(&cursorpos);
+        float cursor_x = static_cast<float>(cursorpos.x);
+        float cursor_y = static_cast<float>(cursorpos.y);
+
+        HMONITOR mon = MonitorFromPoint(cursorpos, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi{};
+        mi.cbSize = sizeof(mi); // required by the API
+        GetMonitorInfo(mon, &mi);
+
+        const RECT& r = mi.rcMonitor;
+        float monW = static_cast<float>(r.right - r.left);
+
+        float scale_factor = (monW / c_camw) * SENSETIVITY;
+        // screen delta movement
+        auto delta_s_x = delta_c_x * scale_factor;
+        auto delta_s_y = delta_c_y * scale_factor;
+
+        moveCursorTo(
+            static_cast<int>(cursor_x + delta_c_x), 
+            static_cast<int>(cursor_y + delta_c_y)
+        );
+
+        _prev_trackpoint_pos = trackpoint_pos;
     }
 }

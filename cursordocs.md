@@ -13,9 +13,9 @@ Pipeline per camera frame:
 raw landmark (camera px)
   → One Euro filter          (smoothing, §4)
   → delta vs previous frame  (movement vector, §3.1)
-  → normalize by hand size   (distance-independent, §3.3)
-  → gain                     (camera → screen vector, §3.2)
-  → accumulate into double position, clamp (§3.5)
+  → gain                     (camera → screen vector, §3.2–3.3)
+  → [later] normalize by hand size (distance-independent, §3.6)
+  → accumulate into double position, clamp to monitor (§3.5, §3.8)
   → SendInput absolute move  (§2)
 ```
 
@@ -92,7 +92,7 @@ These are **not** the same thing as the relative/absolute *mapping*. The mapping
 (65535, 65535) → bottom-right corner
 ```
 
-No acceleration, exact pixels. The relative mapping accumulates its own position (§3.5) and sends that position here.
+No acceleration, exact pixels. The relative mapping accumulates its own position (§3.8) and sends that position here.
 
 ### 2.4 Pixel → normalized formula
 
@@ -152,7 +152,91 @@ $$
 
 Rotation and shear: not needed. Add a rotation matrix only if the camera is mounted tilted.
 
-### 3.3 Hand-size normalization (choosing `k`)
+### 3.3 Constant gain (start here)
+
+Simplest `k`: fixed, from the screen-to-camera size ratio:
+
+$$
+k = s \cdot \frac{M_w}{W_c}
+$$
+
+- `M_w` = width of the current monitor (§3.4), `W_c` = camera frame width.
+- `M_w / W_c`: moving the hand across the **whole frame width** moves the cursor across the **whole monitor width**.
+- `s` = sensitivity multiplier. Start at `1`. The hand rarely sweeps the full frame, so expect `1.5–3`.
+
+Use **one** `k` for both axes. Separate ratios (`M_w/W_c` for x, `M_h/H_c` for y) differ when the aspect ratios differ: 4:3 camera vs 16:9 screen gives 3 vs 2.25. A circle drawn by hand would become an ellipse.
+
+Per frame:
+
+```
+cursor.x += k * (cam.x - prev.x)
+cursor.y += k * (cam.y - prev.y)
+prev = cam
+```
+
+Limitation: speed depends on distance to the camera, since a closer hand means bigger pixel deltas. Fixed by §3.6 once the basic version feels right.
+
+### 3.4 Which monitor: the one under the cursor
+
+Not necessarily the primary one. Take the monitor the cursor is on **at activation**:
+
+```cpp
+POINT p;
+GetCursorPos(&p);
+
+HMONITOR mon = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
+MONITORINFO mi{ sizeof(mi) };          // cbSize must be set
+GetMonitorInfo(mon, &mi);
+
+const RECT& r = mi.rcMonitor;          // virtual-desktop coords
+int monW = r.right  - r.left;
+int monH = r.bottom - r.top;
+```
+
+- `rcMonitor` is the whole monitor; `rcWork` excludes the taskbar.
+- `MONITOR_DEFAULTTONEAREST` always returns a valid monitor, even for a point in a dead zone.
+- Values are physical pixels, provided DPI awareness is set.
+
+Virtual-desktop layout: `(0,0)` is the top-left of the **primary** monitor. A monitor placed left of or above the primary has **negative** `left`/`top`. Never assume coordinates start at 0.
+
+**When to compute `k`: on activation only.** With different monitor resolutions, recomputing every frame makes the speed jump when you cross the border. Fixed per gesture means constant speed, even across monitors.
+
+### 3.5 Crossing monitors and edge clamping
+
+`P_s` lives in virtual-desktop coords, so pushing past monitor A's border lands on monitor B, and Windows moves the cursor there. Dragging across monitors works as long as you **don't clamp to the starting monitor**.
+
+**Problem: runaway accumulator.** Windows clamps the *real* cursor at outer edges and dead zones (monitors of different sizes or offsets), but `P_s` keeps growing:
+
+```
+hand pushes right at outer edge:
+P_s.x = 3840 → 3900 → 4100 ...   (real cursor stuck at 3839)
+hand moves back left:
+P_s.x = 4100 → 4000 ...          cursor still stuck until P_s.x < 3840
+```
+
+That feels like the cursor is stuck at the edge.
+
+**Fix: clamp to the monitor under the accumulated point**, each frame after adding the delta:
+
+```cpp
+POINT target{ LONG(std::lround(_px)), LONG(std::lround(_py)) };
+MONITORINFO mi{ sizeof(mi) };
+GetMonitorInfo(MonitorFromPoint(target, MONITOR_DEFAULTTONEAREST), &mi);
+const RECT& r = mi.rcMonitor;
+
+_px = std::clamp(_px, double(r.left), double(r.right  - 1));
+_py = std::clamp(_py, double(r.top),  double(r.bottom - 1));
+```
+
+- Point inside a monitor: no-op, and crossing works normally.
+- Point past an outer edge or in a dead zone: it snaps to the nearest monitor's edge, with no runaway.
+- The clamp is on the double, so sub-pixel accumulation survives. Don't read `GetCursorPos` back each frame; it would truncate to int.
+
+Same behavior as a real mouse.
+
+To lock the cursor to one monitor instead: clamp to the activation monitor's `rcMonitor` and skip the `MonitorFromPoint` lookup.
+
+### 3.6 Hand-size normalization (choosing `k`)
 
 Problem: a hand close to the camera covers more pixels, so the same physical motion gives a bigger `d_c`. Fix: measure movement in **hand widths**, using the palm box (`BOX_X1..BOX_X2`):
 
@@ -169,7 +253,7 @@ $$
 
 `w_h` jitters too. Smooth it with a slow EMA (§4.1, small α) or it will modulate speed.
 
-### 3.4 Optional: speed-dependent gain (pointer ballistics)
+### 3.7 Optional: speed-dependent gain (pointer ballistics)
 
 Slow motion = precision, fast motion = travel. Gain ramps with hand speed `v = |d_c| / (w_h · dt)` (hand-widths per second):
 
@@ -179,16 +263,16 @@ $$
 
 Start with constant `G`. Add this only if crossing the screen feels slow while precision feels fine.
 
-### 3.5 Accumulate and clamp
+### 3.8 Accumulate and clamp
 
 Keep the cursor position as **double**. Sub-pixel deltas add up instead of being truncated away; without this, slow movements stall.
 
 $$
-P_s \leftarrow \operatorname{clamp}(P_s + \vec d_s,\ \text{virtual bounds}),
+P_s \leftarrow \operatorname{clamp}(P_s + \vec d_s,\ \text{monitor under } P_s \text{ (§3.5)}),
 \qquad \text{send } \operatorname{round}(P_s)
 $$
 
-### 3.6 Activation, clutching, re-sync
+### 3.9 Activation, clutching, re-sync
 
 - **Re-sync on activation:** when the controller becomes active, set `P_s = GetCursorPos()` so control starts where the cursor already is, even if the real mouse moved it in between.
 - **Reset the previous point** on activation. Otherwise the first delta is the jump from the hand's position when it was last active, and the cursor teleports.
@@ -288,9 +372,9 @@ private:
 
 // ---- §3 + §2 ----
 struct CursorMover {
-    double gain = 1500.0;  // screen px per hand-width (§3.3)
+    double gain = 1500.0;  // screen px per hand-width (§3.6)
 
-    void activate() {  // call on inactive → active edge (§3.6)
+    void activate() {  // call on inactive → active edge (§3.9)
         POINT p; GetCursorPos(&p);
         _px = p.x; _py = p.y;
         _fx.reset(); _fy.reset();
@@ -311,13 +395,18 @@ struct CursorMover {
             _px += k * (cx - _prevX);
             _py += k * (cy - _prevY);
 
+            // §3.5: clamp to monitor under the accumulated point
+            POINT target{ LONG(std::lround(_px)), LONG(std::lround(_py)) };
+            MONITORINFO mi{ sizeof(mi) };
+            GetMonitorInfo(MonitorFromPoint(target, MONITOR_DEFAULTTONEAREST), &mi);
+            const RECT& r = mi.rcMonitor;
+            _px = std::clamp(_px, double(r.left), double(r.right  - 1));
+            _py = std::clamp(_py, double(r.top),  double(r.bottom - 1));
+
             const int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
             const int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
             const int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
             const int vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-            _px = std::clamp(_px, double(vx), double(vx + vw - 1));
-            _py = std::clamp(_py, double(vy), double(vy + vh - 1));
-
             moveTo(int(std::lround(_px)), int(std::lround(_py)), vx, vy, vw, vh);
         }
         _prevX = cx; _prevY = cy; _hasPrev = true;
@@ -349,4 +438,4 @@ Wiring into `Controller`: on the `_active` false→true edge call `activate()`. 
 1. Move your hand right: the cursor should go right. If not, the frame isn't mirrored.
 2. `gain`: comfortable travel across the screen without overshoot.
 3. One Euro `minCutoff` (still hand), then `beta` (fast moves).
-4. Only if needed: speed gain (§3.4), deadzone (§4.4).
+4. Only if needed: speed gain (§3.7), deadzone (§4.4).

@@ -35,8 +35,10 @@ private:
     const float c_camw;
     const float c_camh;
 
-    cv::Point2f _prev_cursorpos{};
+    cv::Point2f _prev_trackpoint_pos{};
     bool _active               {false};
     bool _lmb_pressed          {false};
     bool _rmb_pressed          {false};
+
+    static constexpr float SENSETIVITY = 6.f;
 };
