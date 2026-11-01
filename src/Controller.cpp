@@ -28,6 +28,15 @@ bool sendCursorTo(int x_px, int y_px)
 }
 }
 
+cv::Point2f Controller::getTrackingPoint(const std::vector<float>& palm) const
+{
+    return
+        {
+            palm[BOX_X1] + (palm[BOX_X2] - palm[BOX_X1]) / 2.0f,
+            palm[BOX_Y1] + (palm[BOX_Y2] - palm[BOX_Y1]) / 2.0f
+        };
+}
+
 void Controller::setState(const std::vector<float>& palm,
                           const std::vector<float>& handpose)
 {
@@ -37,16 +46,12 @@ void Controller::setState(const std::vector<float>& palm,
 
     _active = point_in_bounds(thumb_top, palm_bounds) &&
               point_in_bounds(thumb_mid, palm_bounds);
-}
 
-cv::Point Controller::camToScreenPoint(cv::Point camPoint)
-{
-    cv::Point2f cam_point_f = camPoint;
-    auto fsw = static_cast<float>(SCREEN_W);
-    auto fsh = static_cast<float>(SCREEN_H);
-    // calculate screen pixel
-    int sx = static_cast<int>(fsw * (cam_point_f.x + 0.5f) / c_camw); 
-    int sy = static_cast<int>(fsh * (cam_point_f.y + 0.5f) / c_camh); 
-
-    return cv::Point{sx, sy};
+    if(_active)
+    {
+        POINT cursorpoint;
+        //TODO: handle error
+        assert(GetCursorPos(&cursorpoint) != 0 && "Failed to get Cursor position");
+        _prev_cursorpos = cv::Point2f(cursorpoint.x, cursorpoint.y);
+    }
 }

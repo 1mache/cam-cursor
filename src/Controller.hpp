@@ -15,10 +15,13 @@ public:
     bool is_active()
     {
         return _active;
-    }
+    } 
+
+    // to be called when active. returns the palms center
+    cv::Point2f getTrackingPoint(const std::vector<float>& palm) const;
 
     void setState(const std::vector<float>& palm, const std::vector<float>& handpose);
-    
+
     void translateState()
     {
         /* TODO:
@@ -29,13 +32,11 @@ public:
         return;
     }
 private:
-
-    cv::Point camToScreenPoint(cv::Point camPoint);
-
     const float c_camw;
     const float c_camh;
 
-    bool _active     {false};
-    bool _lmb_pressed{false};
-    bool _rmb_pressed{false};
+    cv::Point2f _prev_cursorpos{};
+    bool _active               {false};
+    bool _lmb_pressed          {false};
+    bool _rmb_pressed          {false};
 };

@@ -114,13 +114,13 @@ int main()
             zoomInOnHand(hand, vis);
             
             controller.setState(palm, hand);
+            if(controller.is_active())
+            {
+                // draw a debug circle when controller active
+                cv::circle(vis, controller.getTrackingPoint(palm), 10, cv::Scalar{255,100,0}, cv::FILLED);
+            }
         }
         
-        if(controller.is_active())
-        {
-            // draw a debug circle when controller active
-            cv::circle(vis, cv::Point{10, 30}, 10, cv::Scalar{255,100,0}, cv::FILLED);
-        }
 
         cv::imshow("Live cam", vis);
         if(cv::waitKey(5) == ESC_KEY || cv::getWindowProperty("Live cam", cv::WND_PROP_VISIBLE) < 1)
