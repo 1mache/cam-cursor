@@ -38,9 +38,12 @@ private:
     // remainder subpixel movement left from previous frame
     cv::Point2f _remainder           {};
     cv::Point2f _prev_trackpoint_pos {};
+    cv::Point2f _smoothed_trackpoint {};
     bool _active                {false};
     bool _lmb_pressed           {false};
     bool _rmb_pressed           {false};
 
     static constexpr float SENSETIVITY = 1.5f;
+    static constexpr float SMOOTHING_A = 0.4f;
+    static_assert(SMOOTHING_A >= 0.0f and SMOOTHING_A <= 1.0f);
 };

@@ -52,6 +52,7 @@ void Controller::setState(const std::vector<float>& palm,
     {
         // no movement on frame of activation, prev == curr
         _prev_trackpoint_pos = getTrackingPoint(palm);
+        _smoothed_trackpoint = _prev_trackpoint_pos;
         _remainder = {};
     }
     _active = activate;
@@ -59,9 +60,11 @@ void Controller::setState(const std::vector<float>& palm,
     if(_active)
     {
         auto trackpoint_pos = getTrackingPoint(palm);
+        // only go alpha times the distance (alpha is in [0,1] )
+        _smoothed_trackpoint += SMOOTHING_A * (trackpoint_pos - _smoothed_trackpoint);
         // camera delta movemetnt 
-        float delta_c_x = trackpoint_pos.x - _prev_trackpoint_pos.x;
-        float delta_c_y = trackpoint_pos.y - _prev_trackpoint_pos.y;
+        float delta_c_x = _smoothed_trackpoint.x - _prev_trackpoint_pos.x;
+        float delta_c_y = _smoothed_trackpoint.y - _prev_trackpoint_pos.y;
 
         POINT cursorpos;
         GetCursorPos(&cursorpos);
@@ -89,6 +92,6 @@ void Controller::setState(const std::vector<float>& palm,
         moveCursorTo(cursorpos.x + static_cast<int>(step_x),
                      cursorpos.y + static_cast<int>(step_y));
                      
-        _prev_trackpoint_pos = trackpoint_pos;
+        _prev_trackpoint_pos = _smoothed_trackpoint;
     }
 }
