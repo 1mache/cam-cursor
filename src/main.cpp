@@ -30,6 +30,9 @@ void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis);
 
 int main()
 {
+    // to get cursor position in raw pixels
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // Win10 1703+
+
     PalmDetector palmDetector(PALM_MODEL_PATH);
     HandPoseEstimator handEstimator(HAND_MODEL_PATH);
 
@@ -42,7 +45,7 @@ int main()
         std::cout << "Error: failed to open camera\n";
         return EXIT_FAILURE;
     }
-
+    
     auto lastFrameTime = std::chrono::steady_clock::now();
     
     std::vector<uint16_t> palm_inf_millis;
@@ -50,7 +53,10 @@ int main()
     std::vector<uint16_t> hand_inf_millis;
     hand_inf_millis.reserve(10000);
     
-    Controller controller{};
+    Controller controller{
+        static_cast<int>(capture.get(cv::CAP_PROP_FRAME_WIDTH)), 
+        static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT))
+    };
 
     while(true)
     {

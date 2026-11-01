@@ -8,7 +8,9 @@
 class Controller
 {
 public:    
-    Controller() = default;
+    Controller(int cam_width, int cam_height)
+        :c_camw{static_cast<float>(cam_width)}, c_camh{static_cast<float>(cam_height)}
+    {}
 
     bool is_active()
     {
@@ -28,6 +30,10 @@ public:
     }
 private:
 
+    cv::Point camToScreenPoint(cv::Point camPoint);
+
+    const float c_camw;
+    const float c_camh;
 
     bool _active     {false};
     bool _lmb_pressed{false};
