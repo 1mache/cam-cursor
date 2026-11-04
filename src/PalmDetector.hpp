@@ -34,11 +34,12 @@ public:
     std::vector<std::vector<float>> infer(const cv::Mat& image);
 
 private:
-    float nms_threshold;
-    float score_threshold;
-    cv::Size input_size; // the model only accepts 192x192 images
-    cv::dnn::Net model;
-    std::vector<cv::Point2f> anchors;
+    const float                    c_nms_threshold;
+    const float                    c_score_threshold;
+    const cv::Size                 c_input_size; // the model only accepts 192x192 images
+    const std::vector<cv::Point2f> c_anchors;
+
+    cv::dnn::Net m_model;
 
     static std::vector<cv::Point2f> loadAnchors();
 

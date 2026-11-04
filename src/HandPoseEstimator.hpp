@@ -44,9 +44,10 @@ public:
     std::optional<std::vector<float>> infer(const cv::Mat& image, const std::vector<float>& palm);
 
 private:
-    float conf_threshold;
-    cv::Size input_size; // the model only accepts 224x224 images
-    cv::dnn::Net model;
+    const float    c_conf_threshold;
+    const cv::Size c_input_size; // the model only accepts 224x224 images
+
+    cv::dnn::Net m_model;
 
     /** Everything postprocess needs to map landmarks back to the original image. */
     struct CropInfo

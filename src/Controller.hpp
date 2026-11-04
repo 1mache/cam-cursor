@@ -14,7 +14,7 @@ public:
 
     bool is_active()
     {
-        return _active;
+        return m_active;
     } 
 
     // to be called when active. returns the palms center
@@ -36,12 +36,12 @@ private:
     const float c_camh;
 
     // remainder subpixel movement left from previous frame
-    cv::Point2f _remainder           {};
-    cv::Point2f _prev_trackpoint_pos {};
-    cv::Point2f _smoothed_trackpoint {};
-    bool _active                {false};
-    bool _lmb_pressed           {false};
-    bool _rmb_pressed           {false};
+    cv::Point2f m_remainder           {};
+    cv::Point2f m_prev_trackpoint_pos {};
+    cv::Point2f m_smoothed_trackpoint {};
+    bool m_active                {false};
+    bool m_lmb_pressed           {false};
+    bool m_rmb_pressed           {false};
 
     static constexpr float SENSETIVITY = 1.5f;
     static constexpr float SMOOTHING_A = 0.4f;

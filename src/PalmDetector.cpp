@@ -9,22 +9,22 @@
 
 PalmDetector::PalmDetector(const std::string& modelPath, float nmsThreshold,
                            float scoreThreshold)
-    : nms_threshold(nmsThreshold),
-      score_threshold(scoreThreshold),
-      input_size(192, 192) 
+    : c_nms_threshold(nmsThreshold),
+      c_score_threshold(scoreThreshold),
+      c_input_size(192, 192),
+      c_anchors(loadAnchors())
 {
     // Runs on OpenCV's built-in CPU engine (the default backend/target).
     // The model is small enough that a GPU is not needed.
-    model = cv::dnn::readNet(modelPath);
-    anchors = loadAnchors();
+    m_model = cv::dnn::readNet(modelPath);
 }
 
 std::vector<std::vector<float>> PalmDetector::infer(const cv::Mat& image) 
 {
     auto [blob, pad_bias] = preprocess(image);
-    model.setInput(blob);
+    m_model.setInput(blob);
     std::vector<cv::Mat> outputs;
-    model.forward(outputs, model.getUnconnectedOutLayersNames());
+    m_model.forward(outputs, m_model.getUnconnectedOutLayersNames());
     return postprocess(outputs, image.size(), pad_bias);
 }
 
@@ -42,19 +42,19 @@ std::pair<cv::Mat, cv::Point2f> PalmDetector::preprocess(const cv::Mat& image)
 {
     cv::Point2i pad_bias(0, 0);
     float ratio =
-        std::min(static_cast<float>(input_size.width) / static_cast<float>(image.cols),
-                 static_cast<float>(input_size.height) / static_cast<float>(image.rows));
+        std::min(static_cast<float>(c_input_size.width) / static_cast<float>(image.cols),
+                 static_cast<float>(c_input_size.height) / static_cast<float>(image.rows));
 
     cv::Mat processed_image;
-    if (image.rows != input_size.height || image.cols != input_size.width) 
+    if (image.rows != c_input_size.height || image.cols != c_input_size.width) 
     {
         cv::Size ratio_size(static_cast<int>(static_cast<float>(image.cols) * ratio),
                             static_cast<int>(static_cast<float>(image.rows) * ratio));
         cv::resize(image, processed_image, ratio_size);
 
         // Split the leftover space evenly so the image stays centered.
-        int pad_h = input_size.height - ratio_size.height;
-        int pad_w = input_size.width - ratio_size.width;
+        int pad_h = c_input_size.height - ratio_size.height;
+        int pad_w = c_input_size.width - ratio_size.width;
         pad_bias.x = pad_w / 2;
         pad_bias.y = pad_h / 2;
 
@@ -76,7 +76,7 @@ std::pair<cv::Mat, cv::Point2f> PalmDetector::preprocess(const cv::Mat& image)
     params.ddepth = CV_32F;
     params.mean = cv::Scalar::all(0);
     params.scalefactor = cv::Scalar::all(1.0 / 255.0); // 0..255 -> 0..1
-    params.size = input_size;
+    params.size = c_input_size;
     params.swapRB = true; // OpenCV images are BGR, the model wants RGB
     params.paddingmode = cv::dnn::DNN_PMODE_NULL; // already padded above
 
@@ -117,8 +117,8 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
     // Normalized 0..1 coords map onto the padded square, whose side equals
     // the longer side of the original image.
     float scale = static_cast<float>(std::max(original_size.height, original_size.width));
-    const float in_w = static_cast<float>(input_size.width);
-    const float in_h = static_cast<float>(input_size.height);
+    const float in_w = static_cast<float>(c_input_size.width);
+    const float in_h = static_cast<float>(c_input_size.height);
 
     for (int i = 0; i < scores.rows; i++) 
     {
@@ -127,7 +127,7 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
 
         cv::Mat box_delta = boxes.row(i).colRange(0, 4);
         cv::Mat landmark_delta = boxes.row(i).colRange(4, 18);
-        cv::Point2f anchor = anchors[static_cast<size_t>(i)];
+        cv::Point2f anchor = c_anchors[static_cast<size_t>(i)];
 
         // Offsets come in 192x192 pixels; convert to 0..1 like the anchors.
         cv::Point2f cxy_delta(box_delta.at<float>(0) / in_w,
@@ -144,7 +144,7 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
             (cxy_delta.x + wh_delta.x / 2 + anchor.x) * scale - pad_bias.x,
             (cxy_delta.y + wh_delta.y / 2 + anchor.y) * scale - pad_bias.y);
 
-        if (score > score_threshold) 
+        if (score > c_score_threshold) 
         {
             score_vec.push_back(score);
             boxes_vec.push_back(
@@ -181,7 +181,7 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
             static_cast<int>(box.x), static_cast<int>(box.y),
             static_cast<int>(box.width), static_cast<int>(box.height)));
     }
-    cv::dnn::NMSBoxes(boxes_int, score_vec, score_threshold, nms_threshold,
+    cv::dnn::NMSBoxes(boxes_int, score_vec, c_score_threshold, c_nms_threshold,
                       indices);
 
     // Flatten each surviving palm into [x1, y1, x2, y2, 14 landmark coords, score].

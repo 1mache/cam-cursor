@@ -77,10 +77,10 @@ Crop cropAndPad(const cv::Mat& image, cv::Point2f tl, cv::Point2f br,
 } // namespace
 
 HandPoseEstimator::HandPoseEstimator(const std::string& modelPath, float confThreshold)
-    : conf_threshold(confThreshold),
-      input_size(224, 224)
+    : c_conf_threshold(confThreshold),
+      c_input_size(224, 224)
 {
-    model = cv::dnn::readNet(modelPath);
+    m_model = cv::dnn::readNet(modelPath);
 }
 
 std::optional<std::vector<float>> HandPoseEstimator::infer(const cv::Mat& image,
@@ -92,9 +92,9 @@ std::optional<std::vector<float>> HandPoseEstimator::infer(const cv::Mat& image,
         return std::nullopt;
     }
     auto& [blob, info] = *prepared;
-    model.setInput(blob);
+    m_model.setInput(blob);
     std::vector<cv::Mat> outputs;
-    model.forward(outputs, model.getUnconnectedOutLayersNames());
+    m_model.forward(outputs, m_model.getUnconnectedOutLayersNames());
     return postprocess(outputs, info);
 }
 
@@ -164,14 +164,14 @@ HandPoseEstimator::preprocess(const cv::Mat& image, const std::vector<float>& pa
     info.rotated_box_br = cv::Point2f(second.br);
 
     cv::Mat resized;
-    cv::resize(second.image, resized, input_size, 0, 0, cv::INTER_AREA);
+    cv::resize(second.image, resized, c_input_size, 0, 0, cv::INTER_AREA);
 
     cv::dnn::Image2BlobParams params;
     params.datalayout = cv::DATA_LAYOUT_NHWC; // TensorFlow order: batch, height, width, channels
     params.ddepth = CV_32F;
     params.mean = cv::Scalar::all(0);
     params.scalefactor = cv::Scalar::all(1.0 / 255.0); // 0..255 -> 0..1
-    params.size = input_size;
+    params.size = c_input_size;
     params.swapRB = true; // OpenCV images are BGR, the model wants RGB
     params.paddingmode = cv::dnn::DNN_PMODE_NULL; // already square
 
@@ -196,15 +196,15 @@ std::optional<std::vector<float>> HandPoseEstimator::postprocess(
     float handedness = output_blobs[2].ptr<float>()[0];
     const float* world_landmarks = output_blobs[3].ptr<float>();
 
-    if (conf < conf_threshold)
+    if (conf < c_conf_threshold)
     {
         return std::nullopt;
     }
 
     // Crop was squared before resizing, so one scale fits both axes.
     cv::Point2f crop_size = info.rotated_box_br - info.rotated_box_tl;
-    float scale = std::max(crop_size.x / static_cast<float>(input_size.width),
-                           crop_size.y / static_cast<float>(input_size.height));
+    float scale = std::max(crop_size.x / static_cast<float>(c_input_size.width),
+                           crop_size.y / static_cast<float>(c_input_size.height));
 
     // Turns a point back by the angle preprocess rotated the hand upright.
     cv::Mat coords_rotation = cv::getRotationMatrix2D(cv::Point2f(0, 0), info.angle, 1.0);
@@ -230,8 +230,8 @@ std::optional<std::vector<float>> HandPoseEstimator::postprocess(
     std::vector<float> result(HAND_VEC_SIZE);
     float* screen = result.data() + LANDMARKS_START;
     float* world = screen + MAX_HAND_JOINTS * HAND_LANDMARK_STRIDE;
-    const float half_w = static_cast<float>(input_size.width) / 2;
-    const float half_h = static_cast<float>(input_size.height) / 2;
+    const float half_w = static_cast<float>(c_input_size.width) / 2;
+    const float half_h = static_cast<float>(c_input_size.height) / 2;
 
     cv::Point2f lo(FLT_MAX, FLT_MAX);
     cv::Point2f hi(-FLT_MAX, -FLT_MAX);

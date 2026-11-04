@@ -48,23 +48,23 @@ void Controller::setState(const std::vector<float>& palm,
     bool activate = point_in_bounds(thumb_top, palm_bounds) &&
                     point_in_bounds(thumb_mid, palm_bounds);
 
-    if(!_active and activate)
+    if(!m_active and activate)
     {
         // no movement on frame of activation, prev == curr
-        _prev_trackpoint_pos = getTrackingPoint(palm);
-        _smoothed_trackpoint = _prev_trackpoint_pos;
-        _remainder = {};
+        m_prev_trackpoint_pos = getTrackingPoint(palm);
+        m_smoothed_trackpoint = m_prev_trackpoint_pos;
+        m_remainder = {};
     }
-    _active = activate;
+    m_active = activate;
 
-    if(_active)
+    if(m_active)
     {
         auto trackpoint_pos = getTrackingPoint(palm);
         // only go alpha times the distance (alpha is in [0,1] )
-        _smoothed_trackpoint += SMOOTHING_A * (trackpoint_pos - _smoothed_trackpoint);
+        m_smoothed_trackpoint += SMOOTHING_A * (trackpoint_pos - m_smoothed_trackpoint);
         // camera delta movemetnt 
-        float delta_c_x = _smoothed_trackpoint.x - _prev_trackpoint_pos.x;
-        float delta_c_y = _smoothed_trackpoint.y - _prev_trackpoint_pos.y;
+        float delta_c_x = m_smoothed_trackpoint.x - m_prev_trackpoint_pos.x;
+        float delta_c_y = m_smoothed_trackpoint.y - m_prev_trackpoint_pos.y;
 
         POINT cursorpos;
         GetCursorPos(&cursorpos);
@@ -81,17 +81,17 @@ void Controller::setState(const std::vector<float>& palm,
 
         float scale_factor = (monW / c_camw) * SENSETIVITY;
         // screen delta movement
-        auto delta_s_x = delta_c_x * scale_factor + _remainder.x;
-        auto delta_s_y = delta_c_y * scale_factor + _remainder.y;
+        auto delta_s_x = delta_c_x * scale_factor + m_remainder.x;
+        auto delta_s_y = delta_c_y * scale_factor + m_remainder.y;
 
         const float step_x = std::floor(delta_s_x);   // whole pixels to move
         const float step_y = std::floor(delta_s_y);
-        _remainder.x = delta_s_x - step_x;            // fraction kept, in [0,1)
-        _remainder.y = delta_s_y - step_y;
+        m_remainder.x = delta_s_x - step_x;            // fraction kept, in [0,1)
+        m_remainder.y = delta_s_y - step_y;
 
         moveCursorTo(cursorpos.x + static_cast<int>(step_x),
                      cursorpos.y + static_cast<int>(step_y));
                      
-        _prev_trackpoint_pos = _smoothed_trackpoint;
+        m_prev_trackpoint_pos = m_smoothed_trackpoint;
     }
 }
