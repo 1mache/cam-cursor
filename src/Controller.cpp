@@ -7,6 +7,11 @@ namespace
 static constexpr int SCREEN_W = 1920;
 static constexpr int SCREEN_H = 1080;
 
+/* GetCursorPos returns position on virtual desktop space (can be negative),
+   SendInput expects them as normalized in [0...65535]. not virtual pixels. 
+   This function translates 
+*/
+
 bool moveCursorTo(int x_px, int y_px)
 {
     constexpr LONG norm     = 65536LL;
@@ -26,6 +31,16 @@ bool moveCursorTo(int x_px, int y_px)
 
     return SendInput(1, &in, sizeof(INPUT)) == 1;
 }
+
+RECT getMonitorRect(POINT cursorpos)
+{
+    HMONITOR mon = MonitorFromPoint(cursorpos, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(mi); // required by the API
+    GetMonitorInfo(mon, &mi);
+
+    return mi.rcMonitor;
+}
 }
 
 cv::Point2f Controller::getTrackingPoint(const std::vector<float>& palm) const
@@ -37,7 +52,7 @@ cv::Point2f Controller::getTrackingPoint(const std::vector<float>& palm) const
         };
 }
 
-void Controller::setState(const std::vector<float>& palm,
+void Controller::updateState(const std::vector<float>& palm,
                           const std::vector<float>& handpose)
 {
     auto palm_bounds  = getPalmBoundingBox(palm);
@@ -52,7 +67,6 @@ void Controller::setState(const std::vector<float>& palm,
     {
         // no movement on frame of activation, prev == curr
         m_prev_trackpoint_pos = getTrackingPoint(palm);
-        m_smoothed_trackpoint = m_prev_trackpoint_pos;
         m_remainder = {};
     }
     m_active = activate;
@@ -61,22 +75,15 @@ void Controller::setState(const std::vector<float>& palm,
     {
         auto trackpoint_pos = getTrackingPoint(palm);
         // only go alpha times the distance (alpha is in [0,1] )
-        m_smoothed_trackpoint += SMOOTHING_A * (trackpoint_pos - m_smoothed_trackpoint);
+        auto smoothed_trackpoint_pos = smoothOutMotion(trackpoint_pos);
         // camera delta movemetnt 
-        float delta_c_x = m_smoothed_trackpoint.x - m_prev_trackpoint_pos.x;
-        float delta_c_y = m_smoothed_trackpoint.y - m_prev_trackpoint_pos.y;
+        float delta_c_x = smoothed_trackpoint_pos.x - m_prev_trackpoint_pos.x;
+        float delta_c_y = smoothed_trackpoint_pos.y - m_prev_trackpoint_pos.y;
 
         POINT cursorpos;
         GetCursorPos(&cursorpos);
-        float cursor_x = static_cast<float>(cursorpos.x);
-        float cursor_y = static_cast<float>(cursorpos.y);
 
-        HMONITOR mon = MonitorFromPoint(cursorpos, MONITOR_DEFAULTTONEAREST);
-        MONITORINFO mi{};
-        mi.cbSize = sizeof(mi); // required by the API
-        GetMonitorInfo(mon, &mi);
-
-        const RECT& r = mi.rcMonitor;
+        const RECT& r = getMonitorRect(cursorpos);
         float monW = static_cast<float>(r.right - r.left);
 
         float scale_factor = (monW / c_camw) * SENSETIVITY;
@@ -86,12 +93,18 @@ void Controller::setState(const std::vector<float>& palm,
 
         const float step_x = std::floor(delta_s_x);   // whole pixels to move
         const float step_y = std::floor(delta_s_y);
-        m_remainder.x = delta_s_x - step_x;            // fraction kept, in [0,1)
+        m_remainder.x = delta_s_x - step_x;            // fraction kept for next frame, in [0,1)
         m_remainder.y = delta_s_y - step_y;
 
         moveCursorTo(cursorpos.x + static_cast<int>(step_x),
                      cursorpos.y + static_cast<int>(step_y));
                      
-        m_prev_trackpoint_pos = m_smoothed_trackpoint;
+        m_prev_trackpoint_pos = smoothed_trackpoint_pos;
     }
+}
+
+cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const
+{
+    // TODO: try one euro algorithm
+    return m_prev_trackpoint_pos + SMOOTHING_A * (trackpoint_pos - m_prev_trackpoint_pos);
 }

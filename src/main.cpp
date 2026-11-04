@@ -115,7 +115,7 @@ int main()
 
             zoomInOnHand(hand, vis);
             
-            controller.setState(palm, hand);
+            controller.updateState(palm, hand);
             if(controller.is_active())
             {
                 // draw a debug circle when controller active
