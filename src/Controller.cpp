@@ -39,6 +39,27 @@ RECT getMonitorRect(POINT cursorpos)
 
     return mi.rcMonitor;
 }
+
+bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bounds)
+{
+    auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
+    auto thumb_mid = getHandJointCoords(handpose, THUMB_JOINT2);
+
+    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_mid, palm_bounds);
+}
+
+bool detectLeftClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
+{
+    auto indx_tip = getHandJointCoords(handpose, INDEX_TIP);
+    auto indx_top = getHandJointCoords(handpose, INDEX_JOINT3);
+    return point_in_bounds(indx_tip, palm_bounds);
+}
+
+bool detectRightClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
+{
+    auto middl_tip = getHandJointCoords(handpose, MIDDL_TIP);
+    return point_in_bounds(middl_tip, palm_bounds);
+}
 }
 
 cv::Point2f Controller::getTrackingPoint(const std::vector<float>& palm) const
@@ -54,12 +75,10 @@ void Controller::updateState(const std::vector<float>& palm,
                           const std::vector<float>& handpose)
 {
     auto palm_bounds  = getPalmBoundingBox(palm);
-    auto thumb_top    = getHandJointCoords(handpose, THUMB_JOINT3);
-    auto thumb_mid    = getHandJointCoords(handpose, THUMB_JOINT2);
-
     // another variable to detect activation from off to on
-    bool activate = point_in_bounds(thumb_top, palm_bounds) &&
-                    point_in_bounds(thumb_mid, palm_bounds);
+    bool activate    = detectActivation(handpose, palm_bounds);
+    bool left_click  = detectLeftClick(handpose, palm_bounds);
+    bool right_click = detectRightClick(handpose, palm_bounds);
 
     if(!m_active and activate)
     {

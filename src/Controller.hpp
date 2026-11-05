@@ -29,8 +29,8 @@ private:
     cv::Point2f m_remainder           {};
     cv::Point2f m_prev_trackpoint_pos {};
     bool m_active                {false};
-    bool m_lmb_pressed           {false};
-    bool m_rmb_pressed           {false};
+    bool m_lmb_held              {false};
+    bool m_rmb_held              {false};
 
     // Tweakables:
     // constant multiplier while scaled
