@@ -10,7 +10,7 @@ namespace
    This function translates 
 */
 
-bool moveCursorTo(int x_px, int y_px)
+void calcVirtualInputPosition(int x_px, int y_px, INPUT& input)
 {
     constexpr LONG norm     = 65536LL;
     constexpr LONG halfnorm = norm/2;
@@ -20,14 +20,10 @@ bool moveCursorTo(int x_px, int y_px)
     const int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
     const int vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
 
-    INPUT in{};
-    in.type       = INPUT_MOUSE;
     // calculate normalized coordinates. + 0.5f for pixel allignment. 0.5f * norm = halfnorm
-    in.mi.dx      = static_cast<LONG>((norm * (x_px - vx) + halfnorm) / vw);
-    in.mi.dy      = static_cast<LONG>((norm * (y_px - vy) + halfnorm) / vh);
-    in.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
-
-    return SendInput(1, &in, sizeof(INPUT)) == 1;
+    input.mi.dx      = static_cast<LONG>((norm * (x_px - vx) + halfnorm) / vw);
+    input.mi.dy      = static_cast<LONG>((norm * (y_px - vy) + halfnorm) / vh);
+    input.mi.dwFlags |= MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
 }
 
 RECT getMonitorRect(POINT cursorpos)
@@ -51,7 +47,6 @@ bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bo
 bool detectLeftClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
 {
     auto indx_tip = getHandJointCoords(handpose, INDEX_TIP);
-    auto indx_top = getHandJointCoords(handpose, INDEX_JOINT3);
     return point_in_bounds(indx_tip, palm_bounds);
 }
 
@@ -114,10 +109,45 @@ void Controller::updateState(const std::vector<float>& palm,
         m_remainder.x = delta_s_x - step_x;            // fraction kept for next frame, in [0,1)
         m_remainder.y = delta_s_y - step_y;
 
-        moveCursorTo(cursorpos.x + static_cast<int>(step_x),
-                     cursorpos.y + static_cast<int>(step_y));
-                     
+
+        INPUT in{};
+        in.type = INPUT_MOUSE;
+
+        calcVirtualInputPosition(cursorpos.x + static_cast<int>(step_x),
+                                 cursorpos.y + static_cast<int>(step_y),
+                                 in);
+        
+        // left click is being pressed
+        if (left_click != m_lmb_held)
+        {
+            in.mi.dwFlags |= left_click ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+        }
+        if (right_click != m_rmb_held)
+        {
+            in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+        }
+
+        // TODO: check failure
+        SendInput(1, &in, sizeof(INPUT));
+                 
         m_prev_trackpoint_pos = smoothed_trackpoint_pos;
+        m_lmb_held = left_click;
+        m_rmb_held = right_click;
+    }
+    else
+    {
+        if(m_lmb_held || m_rmb_held) // deactivate buttons that were held
+        {
+            INPUT in{};
+            in.type = INPUT_MOUSE;
+            if(m_lmb_held) in.mi.dwFlags |= MOUSEEVENTF_LEFTUP;
+            if(m_rmb_held) in.mi.dwFlags |= MOUSEEVENTF_RIGHTUP;
+
+            // TODO: check failure
+            SendInput(1, &in, sizeof(INPUT));
+            
+            m_lmb_held = m_rmb_held = false;
+        }  
     }
 }
 
