@@ -32,9 +32,22 @@ private:
     bool m_lmb_pressed           {false};
     bool m_rmb_pressed           {false};
 
+    // Tweakables:
+    // constant multiplier while scaled
     static constexpr float SENSETIVITY = 1.5f;
+    // apply this much of the actual motion
     static constexpr float SMOOTHING_A = 0.4f;
     static_assert(SMOOTHING_A >= 0.0f and SMOOTHING_A <= 1.0f);
+    // gain === multiplier based on velocity
+    static constexpr float GAIN_MIN    = 0.5f;
+    static constexpr float GAIN_MAX    = 2.f;
+    static_assert(GAIN_MAX > GAIN_MIN);
+    // velocity bounds of the hand on camera to calculate gain
+    static constexpr float VELOCITY_HI = 90.f;
+    static constexpr float VELOCITY_LO = 0.06f;
+    static_assert(VELOCITY_HI > VELOCITY_LO);
+
 
     cv::Point2f smoothOutMotion(cv::Point2f trackpoint_pos) const;
+    float calculateGain(cv::Point2f motionDelta) const;
 };

@@ -1,6 +1,9 @@
 #include "Controller.hpp"
 #include "Utility.hpp"
 #include <windows.h>
+#include <cmath>
+
+#include <iostream>
 
 namespace
 {
@@ -79,6 +82,7 @@ void Controller::updateState(const std::vector<float>& palm,
         // camera delta movemetnt 
         float delta_c_x = smoothed_trackpoint_pos.x - m_prev_trackpoint_pos.x;
         float delta_c_y = smoothed_trackpoint_pos.y - m_prev_trackpoint_pos.y;
+        const float gain = calculateGain({delta_c_x, delta_c_y});
 
         POINT cursorpos;
         GetCursorPos(&cursorpos);
@@ -88,8 +92,8 @@ void Controller::updateState(const std::vector<float>& palm,
 
         float scale_factor = (monW / c_camw) * SENSETIVITY;
         // screen delta movement
-        auto delta_s_x = delta_c_x * scale_factor + m_remainder.x;
-        auto delta_s_y = delta_c_y * scale_factor + m_remainder.y;
+        auto delta_s_x = delta_c_x * scale_factor * gain + m_remainder.x;
+        auto delta_s_y = delta_c_y * scale_factor * gain + m_remainder.y;
 
         const float step_x = std::floor(delta_s_x);   // whole pixels to move
         const float step_y = std::floor(delta_s_y);
@@ -107,4 +111,12 @@ cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const
 {
     // TODO: try one euro algorithm
     return m_prev_trackpoint_pos + SMOOTHING_A * (trackpoint_pos - m_prev_trackpoint_pos);
+}
+
+float Controller::calculateGain(cv::Point2f motionDelta) const
+{
+    auto velocity = std::hypot(motionDelta.x, motionDelta.y);
+    auto vel_multiplier = std::clamp((velocity - VELOCITY_LO)/(VELOCITY_HI - VELOCITY_LO), 0.f, 1.f);
+
+    return GAIN_MIN + (GAIN_MAX - GAIN_MIN) * vel_multiplier;
 }
