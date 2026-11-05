@@ -3,13 +3,8 @@
 #include <windows.h>
 #include <cmath>
 
-#include <iostream>
-
 namespace
 {
-static constexpr int SCREEN_W = 1920;
-static constexpr int SCREEN_H = 1080;
-
 /* GetCursorPos returns position on virtual desktop space (can be negative),
    SendInput expects them as normalized in [0...65535]. not virtual pixels. 
    This function translates 
