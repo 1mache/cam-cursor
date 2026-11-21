@@ -47,7 +47,6 @@ private:
     static constexpr float VELOCITY_LO = 0.06f;
     static_assert(VELOCITY_HI > VELOCITY_LO);
 
-
     cv::Point2f smoothOutMotion(cv::Point2f trackpoint_pos) const;
     float calculateGain(cv::Point2f motionDelta) const;
 };

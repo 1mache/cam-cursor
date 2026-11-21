@@ -133,6 +133,7 @@ HandPoseEstimator::preprocess(const cv::Mat& image, const std::vector<float>& pa
 
     // Angle that turns the wrist -> middle finger base direction straight up,
     // wrapped to [-180, 180) degrees.
+    // (direct access here because the precious loop threw away the bounding box)
     cv::Point2f p1 = palm_landmarks[PALM_BASE];
     cv::Point2f p2 = palm_landmarks[MIDDLE_FINGER_BASE];
     double radians = CV_PI / 2 - std::atan2(static_cast<double>(p1.y - p2.y),

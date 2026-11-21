@@ -34,3 +34,4 @@ inline constexpr int MIDDL_JOINT3 = 11;
 // Palm landmark indices (PalmDetector order) used to find the hand's rotation.
 inline constexpr size_t PALM_BASE = 0;
 inline constexpr size_t MIDDLE_FINGER_BASE = 2;
+inline constexpr size_t RING_FINGER_BASE = 3;

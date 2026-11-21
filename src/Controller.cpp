@@ -36,12 +36,25 @@ RECT getMonitorRect(POINT cursorpos)
     return mi.rcMonitor;
 }
 
-bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bounds)
-{
-    auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
-    auto thumb_mid = getHandJointCoords(handpose, THUMB_JOINT2);
+bool detectActivation(const std::vector<float>& handpose, const std::vector<float>& palm)
+{     
+    // max difference between degrees of palm and thumb to activate
+    static constexpr double MAX_ANGLE_DIFF = 0.17453292; // about 10 degrees
 
-    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_mid, palm_bounds);
+    auto thumb_top   = getHandJointCoords(handpose, THUMB_JOINT3);
+    auto thumb_mid   = getHandJointCoords(handpose, THUMB_JOINT2);
+    auto palm_base   = getPalmJointCoords(palm, PALM_BASE);
+    // middle of the fingers zone coord
+    auto middle_base = (getPalmJointCoords(palm, MIDDLE_FINGER_BASE) 
+                      + getPalmJointCoords(palm, RING_FINGER_BASE))
+                      * 0.5f;
+    
+    double palm_angle  = std::atan2(static_cast<double>(middle_base.y - palm_base.y), 
+                                    static_cast<double>(middle_base.x - palm_base.x));
+    double thumb_angle = std::atan2(static_cast<double>(thumb_top.y - thumb_mid.y), 
+                                    static_cast<double>(thumb_top.x - thumb_mid.x));
+    
+    return std::abs(palm_angle - thumb_angle) < MAX_ANGLE_DIFF;
 }
 
 bool detectLeftClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
@@ -71,7 +84,7 @@ void Controller::updateState(const std::vector<float>& palm,
 {
     auto palm_bounds  = getPalmBoundingBox(palm);
     // another variable to detect activation from off to on
-    bool activate    = detectActivation(handpose, palm_bounds);
+    bool activate    = detectActivation(handpose, palm);
     bool left_click  = detectLeftClick(handpose, palm_bounds);
     bool right_click = detectRightClick(handpose, palm_bounds);
 
@@ -147,7 +160,7 @@ void Controller::updateState(const std::vector<float>& palm,
             SendInput(1, &in, sizeof(INPUT));
             
             m_lmb_held = m_rmb_held = false;
-        }  
+        }
     }
 }
 
