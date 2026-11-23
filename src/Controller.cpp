@@ -66,7 +66,7 @@ cv::Point2f Controller::getTrackingPoint(const std::vector<float>& palm) const
         };
 }
 
-void Controller::updateState(const std::vector<float>& palm,
+void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
                              const std::vector<float>& handpose)
 {
     auto palm_bounds  = getPalmBoundingBox(palm);
@@ -135,6 +135,20 @@ void Controller::updateState(const std::vector<float>& palm,
             
     // TODO: check failure
     SendInput(1, &in, sizeof(INPUT));
+}
+
+void Controller::mouseUpdateNoHand()
+{ 
+    m_active = false;
+    m_prev_frame_toggle = false;
+
+    if(m_lmb_held || m_rmb_held)
+    {
+        INPUT in{};
+        in.type = INPUT_MOUSE;
+        in.mi.dwFlags |= m_lmb_held ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+        in.mi.dwFlags |= m_rmb_held ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+    }
 }
 
 cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const

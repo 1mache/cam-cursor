@@ -20,7 +20,10 @@ public:
     // to be called when active. returns the palms center
     cv::Point2f getTrackingPoint(const std::vector<float>& palm) const;
 
-    void updateState(const std::vector<float>& palm, const std::vector<float>& handpose);
+    // when extracts the input needed from hand data
+    void mouseUpdateFromHand(const std::vector<float>& palm, const std::vector<float>& handpose);
+    // when no hand was found 
+    void mouseUpdateNoHand();
 private:
     const float c_camw;
     const float c_camh;
