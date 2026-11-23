@@ -36,25 +36,12 @@ RECT getMonitorRect(POINT cursorpos)
     return mi.rcMonitor;
 }
 
-bool detectActivation(const std::vector<float>& handpose, const std::vector<float>& palm)
-{     
-    // max difference between degrees of palm and thumb to activate
-    static constexpr double MAX_ANGLE_DIFF = 0.17453292; // about 10 degrees
+bool detectToggle(const std::vector<float>& handpose, const cv::Rect palm_bounds)
+{
+    auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
+    auto thumb_mid = getHandJointCoords(handpose, THUMB_JOINT2);
 
-    auto thumb_top   = getHandJointCoords(handpose, THUMB_JOINT3);
-    auto thumb_mid   = getHandJointCoords(handpose, THUMB_JOINT2);
-    auto palm_base   = getPalmJointCoords(palm, PALM_BASE);
-    // middle of the fingers zone coord
-    auto middle_base = (getPalmJointCoords(palm, MIDDLE_FINGER_BASE) 
-                      + getPalmJointCoords(palm, RING_FINGER_BASE))
-                      * 0.5f;
-    
-    double palm_angle  = std::atan2(static_cast<double>(middle_base.y - palm_base.y), 
-                                    static_cast<double>(middle_base.x - palm_base.x));
-    double thumb_angle = std::atan2(static_cast<double>(thumb_top.y - thumb_mid.y), 
-                                    static_cast<double>(thumb_top.x - thumb_mid.x));
-    
-    return std::abs(palm_angle - thumb_angle) < MAX_ANGLE_DIFF;
+    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_mid, palm_bounds);
 }
 
 bool detectLeftClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
@@ -80,22 +67,27 @@ cv::Point2f Controller::getTrackingPoint(const std::vector<float>& palm) const
 }
 
 void Controller::updateState(const std::vector<float>& palm,
-                          const std::vector<float>& handpose)
+                             const std::vector<float>& handpose)
 {
     auto palm_bounds  = getPalmBoundingBox(palm);
     // another variable to detect activation from off to on
-    bool activate    = detectActivation(handpose, palm);
+    bool toggle      = detectToggle(handpose, palm_bounds);
     bool left_click  = detectLeftClick(handpose, palm_bounds);
     bool right_click = detectRightClick(handpose, palm_bounds);
 
-    if(!m_active and activate)
+    if(!m_prev_frame_toggle && toggle) // toggle high edge 
     {
         // no movement on frame of activation, prev == curr
         m_prev_trackpoint_pos = getTrackingPoint(palm);
         m_remainder = {};
+        m_active = !m_active; // toggle
     }
-    m_active = activate;
 
+    m_prev_frame_toggle = toggle;
+    
+
+    INPUT in{};
+    in.type = INPUT_MOUSE;
     if(m_active)
     {
         auto trackpoint_pos = getTrackingPoint(palm);
@@ -122,46 +114,27 @@ void Controller::updateState(const std::vector<float>& palm,
         m_remainder.x = delta_s_x - step_x;            // fraction kept for next frame, in [0,1)
         m_remainder.y = delta_s_y - step_y;
 
-
-        INPUT in{};
-        in.type = INPUT_MOUSE;
-
         calcVirtualInputPosition(cursorpos.x + static_cast<int>(step_x),
                                  cursorpos.y + static_cast<int>(step_y),
                                  in);
-        
-        // left click is being pressed
-        if (left_click != m_lmb_held)
-        {
-            in.mi.dwFlags |= left_click ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
-        }
-        if (right_click != m_rmb_held)
-        {
-            in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
-        }
 
-        // TODO: check failure
-        SendInput(1, &in, sizeof(INPUT));
-                 
         m_prev_trackpoint_pos = smoothed_trackpoint_pos;
-        m_lmb_held = left_click;
-        m_rmb_held = right_click;
     }
-    else
+    
+    // left click is being pressed
+    if (left_click != m_lmb_held)
     {
-        if(m_lmb_held || m_rmb_held) // deactivate buttons that were held
-        {
-            INPUT in{};
-            in.type = INPUT_MOUSE;
-            if(m_lmb_held) in.mi.dwFlags |= MOUSEEVENTF_LEFTUP;
-            if(m_rmb_held) in.mi.dwFlags |= MOUSEEVENTF_RIGHTUP;
-
-            // TODO: check failure
-            SendInput(1, &in, sizeof(INPUT));
-            
-            m_lmb_held = m_rmb_held = false;
-        }
+        in.mi.dwFlags |= left_click ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
     }
+    if (right_click != m_rmb_held)
+    {
+        in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+    }
+    m_lmb_held = left_click;
+    m_rmb_held = right_click;
+            
+    // TODO: check failure
+    SendInput(1, &in, sizeof(INPUT));
 }
 
 cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const

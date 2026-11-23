@@ -113,14 +113,12 @@ int main()
             auto& hand = hands[0];
             auto& palm = palms[0];
 
-            zoomInOnHand(hand, vis);
+            // zoomInOnHand(hand, vis);
             
             controller.updateState(palm, hand);
-            if(controller.is_active())
-            {
-                // draw a debug circle when controller active
-                cv::circle(vis, controller.getTrackingPoint(palm), 10, cv::Scalar{255,100,0}, cv::FILLED);
-            }
+            // draw a debug circle 
+            cv::circle(vis, controller.getTrackingPoint(palm), 10, cv::Scalar{255,100,0}, 
+                        controller.is_active() ? cv::FILLED : cv::LINE_4);
         }
         
 
