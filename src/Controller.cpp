@@ -130,11 +130,13 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
     {
         in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
     }
-    m_lmb_held = left_click;
-    m_rmb_held = right_click;
-            
-    // TODO: check failure
-    SendInput(1, &in, sizeof(INPUT));
+    
+    if (SendInput(1, &in, sizeof(INPUT)) != 0)
+    {
+        // system registered the click. if not it will on the next one
+        m_lmb_held = left_click;
+        m_rmb_held = right_click;
+    }
 }
 
 void Controller::mouseUpdateNoHand()
@@ -153,7 +155,6 @@ void Controller::mouseUpdateNoHand()
 
 cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const
 {
-    // TODO: try one euro algorithm
     return m_prev_trackpoint_pos + SMOOTHING_A * (trackpoint_pos - m_prev_trackpoint_pos);
 }
 
