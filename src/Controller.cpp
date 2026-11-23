@@ -90,6 +90,8 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
     in.type = INPUT_MOUSE;
     if(m_active)
     {
+        m_was_active = true;
+
         auto trackpoint_pos = getTrackingPoint(handpose);
         // only go alpha times the distance (alpha is in [0,1] )
         auto smoothed_trackpoint_pos = smoothOutMotion(trackpoint_pos);
@@ -121,14 +123,17 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
         m_prev_trackpoint_pos = smoothed_trackpoint_pos;
     }
     
-    // left click is being pressed
-    if (left_click != m_lmb_held)
-    {
-        in.mi.dwFlags |= left_click ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
-    }
-    if (right_click != m_rmb_held)
-    {
-        in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+    // only processed if mouse was ever moved to avoid clicks when hand first appers 
+    if(m_was_active) 
+    {    // mouse button clicks
+        if (left_click != m_lmb_held)
+        {
+            in.mi.dwFlags |= left_click ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+        }
+        if (right_click != m_rmb_held)
+        {
+            in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
+        }
     }
     
     if (SendInput(1, &in, sizeof(INPUT)) != 0)
@@ -141,6 +146,7 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
 
 void Controller::mouseUpdateNoHand()
 { 
+    m_was_active = false;
     m_active = false;
     m_prev_frame_toggle = false;
 

@@ -33,6 +33,7 @@ private:
     cv::Point2f m_prev_trackpoint_pos {};
     bool m_active                {false};
     bool m_prev_frame_toggle     {false};
+    bool m_was_active            {false};
     bool m_lmb_held              {false};
     bool m_rmb_held              {false};
 
