@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include <cassert>
+#include <filesystem>
 #include <iostream>
 #include <numeric>
 
@@ -13,6 +14,7 @@
 #include "Controller.hpp"
 #include "PalmDetector.hpp"
 #include "RAIIClock.hpp"
+#include "Utility.hpp"
 
 // default camera
 static constexpr int DEVICE_ID = 0;
@@ -33,6 +35,9 @@ int main()
     // to get cursor position in raw pixels
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // Win10 1703+
 
+    // readNet throws on a missing file; check first for a readable message
+    assertFatal(std::filesystem::exists(PALM_MODEL_PATH), "Palm model not found: " + PALM_MODEL_PATH);
+    assertFatal(std::filesystem::exists(HAND_MODEL_PATH), "Hand model not found: " + HAND_MODEL_PATH);
     PalmDetector palmDetector(PALM_MODEL_PATH);
     HandPoseEstimator handEstimator(HAND_MODEL_PATH);
 
@@ -40,11 +45,7 @@ int main()
     cv::VideoCapture capture;
 
     capture.open(DEVICE_ID, API_ID);
-    if(!capture.isOpened())
-    {
-        std::cout << "Error: failed to open camera\n";
-        return EXIT_FAILURE;
-    }
+    assertFatal(capture.isOpened(), "Failed to open camera");
     capture.set(cv::CAP_PROP_BUFFERSIZE, 1);   // newest frame, not queued old ones
     capture.set(cv::CAP_PROP_FPS, 60);         // if the camera supports it
     
@@ -63,11 +64,7 @@ int main()
     while(true)
     {
         capture.read(frame);
-        if(frame.empty())
-        {
-            std::cout << "Error: blank frame read\n";
-            return EXIT_FAILURE;
-        }
+        assertFatal(!frame.empty(), "Blank frame read from camera");
 
         // Mirror so moving your hand right moves it right on screen.
         // Detect on the mirrored frame so drawn results line up with it.

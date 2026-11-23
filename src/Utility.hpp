@@ -4,6 +4,24 @@
 #include <opencv2/geometry.hpp>
 
 #include <concepts>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <windows.h>
+
+/** @brief Logs @p message, shows a message box, and terminates immediately. Active in release too. */
+[[noreturn]] inline void fatalError(const std::string& message)
+{
+    std::cerr << "Fatal error: " << message << '\n';
+    MessageBoxA(nullptr, message.c_str(), "Fatal Error", MB_ICONERROR | MB_OK);
+    std::exit(EXIT_FAILURE);
+}
+
+/** @brief Release-build assert: calls fatalError(@p message) when @p ok is false. */
+inline void assertFatal(bool ok, const std::string& message)
+{
+    if (!ok) fatalError(message);
+}
 
 template <std::integral T>
 constexpr size_t to_sizeT(T intgr)
