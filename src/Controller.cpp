@@ -57,13 +57,13 @@ bool detectRightClick(const std::vector<float>& handpose, const cv::Rect palm_bo
 }
 }
 
-cv::Point2f Controller::getTrackingPoint(const std::vector<float>& palm) const
+cv::Point2f Controller::getTrackingPoint(const std::vector<float>& handpose) const
 {
-    return
-        {
-            palm[BOX_X1] + (palm[BOX_X2] - palm[BOX_X1]) / 2.0f,
-            palm[BOX_Y1] + (palm[BOX_Y2] - palm[BOX_Y1]) / 2.0f
-        };
+    // wrist + index and pinky knuckles stay put when fingertips curl. take their average 
+    cv::Point3f c = (getHandJointCoords(handpose, WRIST)
+                   + getHandJointCoords(handpose, INDEX_BASE)
+                   + getHandJointCoords(handpose, PINKY_BASE)) / 3.f;
+    return {c.x, c.y};
 }
 
 void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
@@ -78,7 +78,7 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
     if(!m_prev_frame_toggle && toggle) // toggle high edge 
     {
         // no movement on frame of activation, prev == curr
-        m_prev_trackpoint_pos = getTrackingPoint(palm);
+        m_prev_trackpoint_pos = getTrackingPoint(handpose);
         m_remainder = {};
         m_active = !m_active; // toggle
     }
@@ -90,7 +90,7 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
     in.type = INPUT_MOUSE;
     if(m_active)
     {
-        auto trackpoint_pos = getTrackingPoint(palm);
+        auto trackpoint_pos = getTrackingPoint(handpose);
         // only go alpha times the distance (alpha is in [0,1] )
         auto smoothed_trackpoint_pos = smoothOutMotion(trackpoint_pos);
         // camera delta movemetnt 

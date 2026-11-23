@@ -17,8 +17,8 @@ public:
         return m_active;
     } 
 
-    // to be called when active. returns the palms center
-    cv::Point2f getTrackingPoint(const std::vector<float>& palm) const;
+    // returns the palm's center, taken from hand landmarks
+    cv::Point2f getTrackingPoint(const std::vector<float>& handpose) const;
 
     // when extracts the input needed from hand data
     void mouseUpdateFromHand(const std::vector<float>& palm, const std::vector<float>& handpose);

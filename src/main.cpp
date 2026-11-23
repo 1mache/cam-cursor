@@ -117,7 +117,7 @@ int main()
             
             controller.mouseUpdateFromHand(palm, hand);
             // draw a debug circle 
-            cv::circle(vis, controller.getTrackingPoint(palm), 10, cv::Scalar{255,100,0}, 
+            cv::circle(vis, controller.getTrackingPoint(hand), 10, cv::Scalar{255,100,0}, 
                         controller.is_active() ? cv::FILLED : cv::LINE_4);
         }
         else

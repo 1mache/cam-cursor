@@ -24,6 +24,9 @@ inline constexpr size_t HAND_VEC_SIZE        = 132;
 inline constexpr size_t MAX_PALM_JOINTS = 7;
 inline constexpr size_t MAX_HAND_JOINTS = 21;
 
+inline constexpr int WRIST        = 0;
+inline constexpr int INDEX_BASE   = 5;
+inline constexpr int PINKY_BASE   = 17;
 inline constexpr int THUMB_JOINT3 = 3;
 inline constexpr int THUMB_JOINT2 = 2;
 inline constexpr int INDEX_TIP    = 8;
