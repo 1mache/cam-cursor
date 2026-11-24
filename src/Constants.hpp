@@ -20,6 +20,9 @@ inline constexpr size_t HAND_HANDEDNESS_IDX  = 130;
 inline constexpr size_t HAND_SCORE_IDX       = 131;
 inline constexpr size_t HAND_VEC_SIZE        = 132;
 
+// Palm to hand translation vector. Palm joint i is at hand[IDS[i]] (<- without stride math for simplicity)
+inline constexpr size_t PALM_TO_HAND_JOINT_IDS[] {0, 5, 9, 13, 17, 1, 2};
+
 // ---- Landmark ids (which joint, not where it sits in the vector) ----
 inline constexpr size_t MAX_PALM_JOINTS = 7;
 inline constexpr size_t MAX_HAND_JOINTS = 21;

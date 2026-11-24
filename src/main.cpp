@@ -28,7 +28,8 @@ static constexpr int PIC_IN_PIC_DIMS = 160;
 static const std::string PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
 static const std::string HAND_MODEL_PATH = MODEL_DIR "/handpose_estimation_mediapipe_2023feb.onnx";
 
-void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis);
+void zoomInOnHand(std::vector<float>& hand, const cv::Mat& vis);
+std::vector<float> palmFromHand(const std::vector<float>& hand);
 
 int main()
 {
@@ -61,31 +62,28 @@ int main()
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT))
     };
 
+    // hand kept from previous frame of the loop
+    std::vector<float> prev_hand{};
     while(true)
     {
         capture.read(frame);
         assertFatal(!frame.empty(), "Blank frame read from camera");
-
+        
+        cv::Scalar palm_circle_color{255,100,0}; // blue
+        
         // Mirror so moving your hand right moves it right on screen.
         // Detect on the mirrored frame so drawn results line up with it.
         cv::Mat ff;
         cv::flip(frame, ff, 1);
-    
-        // Two stages: find palms, then estimate the full hand around each one.
-        std::vector<std::vector<float>> hands;
-        std::vector<std::vector<float>> palms;
-        int64_t palm_duration{0};
-        {
-            RAIIClock clock{&palm_duration};
-            palms = palmDetector.infer(ff);
-        }
-        if(!palms.empty())
-        {
-            palm_inf_millis.push_back(static_cast<uint16_t>(palm_duration));
-        }
         
-        for(const auto& palm : palms)
+        // Two stages: find palms, then estimate the full hand around each one.
+        std::vector<std::vector<float>> hands{};
+        std::vector<std::vector<float>> palms{};
+        
+        // if there was a previous frame
+        if(!prev_hand.empty())
         {
+            auto palm = palmFromHand(prev_hand);
             int64_t hand_duration{0};
             auto hand = [&] {
                 RAIIClock clock{&hand_duration};
@@ -96,7 +94,47 @@ int main()
             if(hand)
             {
                 hands.push_back(*hand);
+                palms.push_back(palm);
+                palm_circle_color = {100,255,0}; //green, indicates reused palm
             }
+        }
+        
+        // if for some reason nothing was pushed at the previous step, find the palm first
+        if(hands.empty())
+        {
+            int64_t palm_duration{0};
+            {
+                RAIIClock clock{&palm_duration};
+                palms = palmDetector.infer(ff);
+            }
+            if(!palms.empty())
+            {
+                palm_inf_millis.push_back(static_cast<uint16_t>(palm_duration));
+            }
+
+            for(const auto& palm : palms)
+            {
+                int64_t hand_duration{0};
+                auto hand = [&] {
+                    RAIIClock clock{&hand_duration};
+                    return handEstimator.infer(ff, palm);
+                }();
+                hand_inf_millis.push_back(static_cast<uint16_t>(hand_duration));
+    
+                if(hand)
+                {
+                    hands.push_back(*hand);
+                }
+            }
+        }
+
+        if(!hands.empty())
+        {
+            prev_hand = hands[0];
+        }
+        else
+        {
+            prev_hand.clear();
         }
 
         // FPS of the whole loop (capture + detection + drawing), not just the models.
@@ -114,7 +152,7 @@ int main()
             
             controller.mouseUpdateFromHand(palm, hand);
             // draw a debug circle 
-            cv::circle(vis, controller.getTrackingPoint(hand), 10, cv::Scalar{255,100,0}, 
+            cv::circle(vis, controller.getTrackingPoint(hand), 10, palm_circle_color, 
                         controller.is_active() ? cv::FILLED : cv::LINE_4);
         }
         else
@@ -157,4 +195,37 @@ void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis)
         cv::resize(hand_roi, show_roi, cv::Size(dim, dim));
         show_roi.copyTo(vis(cv::Rect{vis.cols - dim, 0, dim, dim}));
     }
+}
+
+std::vector<float> palmFromHand(const std::vector<float>& hand)
+{
+    assert(hand.size() ==  HAND_VEC_SIZE && "palmFromHand: bad hand vector size");
+    std::vector<float> palm(PALM_VEC_SIZE, 0.f);
+    
+    cv::Point2f tl{FLT_MAX, FLT_MAX}, br{-FLT_MAX, -FLT_MAX};
+    // copy palm joint data from the hand and build the box around them
+    for(size_t i = 0; i < MAX_PALM_JOINTS; ++i)
+    {
+        // calculate joint ids in the vector
+        const auto i_hand = PALM_TO_HAND_JOINT_IDS[i];
+        const auto to_j   = LANDMARKS_START + (i * PALM_LANDMARK_STRIDE);
+        const auto from_j = LANDMARKS_START + (i_hand * HAND_LANDMARK_STRIDE);
+        // copy x and y
+        float x = palm[to_j] = hand[from_j];
+        float y = palm[to_j + 1] = hand[from_j + 1];
+        
+        // find the min and max x and y for bounding box
+        tl = {std::min(tl.x, x), std::min(tl.y, y)};
+        br = {std::max(br.x, x), std::max(br.y, y)};
+    }
+
+    palm[BOX_X1] = tl.x;
+    palm[BOX_Y1] = tl.y;
+    palm[BOX_X2] = br.x; 
+    palm[BOX_Y2] = br.y; 
+
+    // copy the score from the hand
+    palm[PALM_SCORE_IDX] = hand[HAND_SCORE_IDX];
+
+    return palm;
 }
