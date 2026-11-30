@@ -69,6 +69,8 @@ cv::Point2f Controller::getTrackingPoint(const std::vector<float>& handpose) con
 void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
                              const std::vector<float>& handpose)
 {
+    m_hand_lost_at.reset();
+
     auto palm_bounds  = getPalmBoundingBox(palm);
     // another variable to detect activation from off to on
     bool left_click     = detectLeftClick(handpose, palm_bounds);
@@ -151,7 +153,14 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
 }
 
 void Controller::mouseUpdateNoHand()
-{ 
+{
+    // grace period: fast motion often loses the hand for a few frames, keep state until it's back
+    const auto now = std::chrono::steady_clock::now();
+    if(!m_hand_lost_at)
+        m_hand_lost_at = now;
+    if(now - *m_hand_lost_at < HAND_LOST_TIME)
+        return;
+
     m_was_active = false;
     m_active = false;
     m_prev_frame_active = false;

@@ -1,5 +1,7 @@
 #pragma once
 #include <vector>
+#include <chrono>
+#include <optional>
 #include <opencv2/opencv.hpp>
 #include <opencv2/core.hpp>
 #include <opencv2/videoio.hpp>
@@ -43,6 +45,9 @@ private:
     bool m_lmb_held              {false};
     bool m_rmb_held              {false};
 
+    // set on the first frame the hand goes missing, cleared when it's found again
+    std::optional<std::chrono::steady_clock::time_point> m_hand_lost_at {};
+
     // Tweakables:
     // constant multiplier while scaled
     static constexpr float SENSETIVITY = 1.5f;
@@ -58,6 +63,9 @@ private:
     static constexpr float VELOCITY_LO = 0.06f;
     static_assert(VELOCITY_HI > VELOCITY_LO);
 
+    // how long the hand may stay lost before the controller resets
+    static constexpr auto HAND_LOST_TIME = std::chrono::milliseconds(500);
+    
     // describes what happens on the high edge of activation regardless of kind
     void activationHighEdge(cv::Point2f trackpoint_init);
     cv::Point2f smoothOutMotion(cv::Point2f trackpoint_pos) const;
