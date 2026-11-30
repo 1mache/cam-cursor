@@ -36,7 +36,7 @@ RECT getMonitorRect(POINT cursorpos)
     return mi.rcMonitor;
 }
 
-bool detectToggle(const std::vector<float>& handpose, const cv::Rect palm_bounds)
+bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bounds)
 {
     auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
     auto thumb_mid = getHandJointCoords(handpose, THUMB_JOINT2);
@@ -71,20 +71,26 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
 {
     auto palm_bounds  = getPalmBoundingBox(palm);
     // another variable to detect activation from off to on
-    bool toggle      = detectToggle(handpose, palm_bounds);
-    bool left_click  = detectLeftClick(handpose, palm_bounds);
-    bool right_click = detectRightClick(handpose, palm_bounds);
+    bool left_click     = detectLeftClick(handpose, palm_bounds);
+    bool right_click    = detectRightClick(handpose, palm_bounds);
 
-    if(!m_prev_frame_toggle && toggle) // toggle high edge 
+    bool activation_req = detectActivation(handpose, palm_bounds);
+    // from inactive to active transition
+    bool rising_edge = !m_prev_frame_active && activation_req;
+    if(rising_edge)
+        activationHighEdge(getTrackingPoint(handpose));
+    
+    if(c_kind == Toggle && rising_edge)
     {
-        // no movement on frame of activation, prev == curr
-        m_prev_trackpoint_pos = getTrackingPoint(handpose);
-        m_remainder = {};
         m_active = !m_active; // toggle
     }
+    if(c_kind == Button) 
+    {
+        m_active = activation_req;
+    }
 
-    m_prev_frame_toggle = toggle;
-    
+    // only relevant for toggle
+    m_prev_frame_active = activation_req;
 
     INPUT in{};
     in.type = INPUT_MOUSE;
@@ -148,7 +154,7 @@ void Controller::mouseUpdateNoHand()
 { 
     m_was_active = false;
     m_active = false;
-    m_prev_frame_toggle = false;
+    m_prev_frame_active = false;
 
     if(m_lmb_held || m_rmb_held)
     {
@@ -163,6 +169,12 @@ void Controller::mouseUpdateNoHand()
             m_rmb_held = false;
         }
     }
+}
+
+void Controller::activationHighEdge(cv::Point2f trackpoint_init)
+{
+    m_prev_trackpoint_pos = trackpoint_init;
+    m_remainder = {};
 }
 
 cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const

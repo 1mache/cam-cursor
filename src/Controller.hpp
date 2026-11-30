@@ -7,6 +7,11 @@
 
 class Controller
 {
+    enum Kind
+    {
+        Button, 
+        Toggle
+    };
 public:    
     Controller(int cam_width, int cam_height)
         :c_camw{static_cast<float>(cam_width)}, c_camh{static_cast<float>(cam_height)}
@@ -27,12 +32,13 @@ public:
 private:
     const float c_camw;
     const float c_camh;
+    const Kind  c_kind = Kind::Toggle;
 
     // remainder subpixel movement left from previous frame
     cv::Point2f m_remainder           {};
     cv::Point2f m_prev_trackpoint_pos {};
     bool m_active                {false};
-    bool m_prev_frame_toggle     {false};
+    bool m_prev_frame_active     {false};
     bool m_was_active            {false};
     bool m_lmb_held              {false};
     bool m_rmb_held              {false};
@@ -52,6 +58,8 @@ private:
     static constexpr float VELOCITY_LO = 0.06f;
     static_assert(VELOCITY_HI > VELOCITY_LO);
 
+    // describes what happens on the high edge of activation regardless of kind
+    void activationHighEdge(cv::Point2f trackpoint_init);
     cv::Point2f smoothOutMotion(cv::Point2f trackpoint_pos) const;
     float calculateGain(cv::Point2f motionDelta) const;
 };
