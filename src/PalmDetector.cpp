@@ -207,63 +207,6 @@ std::vector<std::vector<float>> PalmDetector::postprocess(
     return results;
 }
 
-cv::Mat visualizePalms(const cv::Mat& image,
-                  const std::vector<std::vector<float>>& results,
-                  bool print_results, float fps) 
-{
-    cv::Mat output = image.clone();
-
-    if (fps > 0) 
-    {
-        cv::putText(output, cv::format("FPS: %.2f", static_cast<double>(fps)), cv::Point(0, 15),
-                    cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255));
-    }
-
-    for (size_t i = 0; i < results.size(); i++) 
-    {
-        const std::vector<float>& result = results[i];
-        assert(result.size() == PALM_VEC_SIZE && "visualizePalms: bad palm vector size");
-        float score = result[PALM_SCORE_IDX];
-
-        cv::rectangle(
-            output,
-            cv::Point(static_cast<int>(result[BOX_X1]), static_cast<int>(result[BOX_Y1])),
-            cv::Point(static_cast<int>(result[BOX_X2]), static_cast<int>(result[BOX_Y2])),
-            cv::Scalar(0, 255, 0), 2);
-
-        // Score just inside the box's top-left corner.
-        cv::putText(output, cv::format("%.4f", static_cast<double>(score)),
-                    cv::Point(static_cast<int>(result[BOX_X1]),
-                              static_cast<int>(result[BOX_Y1]) + 12),
-                    cv::FONT_HERSHEY_DUPLEX, 0.5, cv::Scalar(0, 255, 0));
-
-        for (size_t j = 0; j < MAX_PALM_JOINTS; j++)
-        {
-            const size_t base = LANDMARKS_START + j * PALM_LANDMARK_STRIDE;
-            cv::Point point(static_cast<int>(result[base]),
-                            static_cast<int>(result[base + 1]));
-            cv::circle(output, point, 2, cv::Scalar(0, 0, 255), 2);
-        }
-
-        if (print_results) 
-        {
-            std::cout << "-----------palm " << i + 1 << "-----------\n";
-            std::cout << "score: " << score << "\n";
-            std::cout << "palm box: [" << result[BOX_X1] << ", " << result[BOX_Y1] << ", "
-                      << result[BOX_X2] << ", " << result[BOX_Y2] << "]\n";
-            std::cout << "palm landmarks:\n";
-            for (size_t j = 0; j < MAX_PALM_JOINTS; j++)
-            {
-                const size_t base = LANDMARKS_START + j * PALM_LANDMARK_STRIDE;
-                std::cout << "\t(" << result[base] << ", "
-                          << result[base + 1] << ")\n";
-            }
-        }
-    }
-
-    return output;
-}
-
 /**
  * Returns the fixed positions (0..1, relative to the 192x192 input) that the
  * network's 2016 guesses are measured from. anchors[i] belongs to output row i,

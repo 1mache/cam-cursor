@@ -64,12 +64,3 @@ private:
     std::optional<std::vector<float>> postprocess(const std::vector<cv::Mat>& output_blobs,
                                                   const CropInfo& info);
 };
-
-/**
- * Returns a copy of image with hand boxes, handedness and skeletons drawn on it.
- * hands: HandPoseEstimator::infer results for this image.
- * fps:   drawn in the top-left corner when > 0.
- */
-cv::Mat visualizeHands(const cv::Mat& image,
-                       const std::vector<std::vector<float>>& hands,
-                       bool print_results = false, float fps = 0.0f);

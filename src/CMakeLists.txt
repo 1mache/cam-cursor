@@ -7,6 +7,7 @@ target_sources(
     HandPoseEstimator.cpp
     OutputTranslation.cpp
     Controller.cpp
+    Visualization.cpp
 )
 
 target_include_directories(

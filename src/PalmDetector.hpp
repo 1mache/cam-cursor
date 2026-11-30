@@ -48,12 +48,3 @@ private:
                                                 const cv::Size& original_size,
                                                 const cv::Point2f& pad_bias);
 };
-
-/**
- * Returns a copy of image with palm boxes, scores and landmarks drawn on it.
- * results: output of PalmDetector::infer for this image.
- * fps:     drawn in the top-left corner when > 0.
- */
-cv::Mat visualizePalms(const cv::Mat& image,
-                  const std::vector<std::vector<float>>& results,
-                  bool print_results = false, float fps = 0.0f);
