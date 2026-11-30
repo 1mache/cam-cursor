@@ -170,8 +170,8 @@ void Controller::mouseUpdateNoHand()
         // we need to deactivate both held MBs
         INPUT in{};
         in.type = INPUT_MOUSE;
-        in.mi.dwFlags |= m_lmb_held ? MOUSEEVENTF_LEFTUP : MOUSEEVENTF_LEFTDOWN;
-        in.mi.dwFlags |= m_rmb_held ? MOUSEEVENTF_RIGHTUP: MOUSEEVENTF_RIGHTDOWN;
+        if(m_lmb_held) in.mi.dwFlags |= MOUSEEVENTF_LEFTUP;
+        if(m_rmb_held) in.mi.dwFlags |=  MOUSEEVENTF_RIGHTUP;
         if(SendInput(1, &in, sizeof(INPUT)) != 0)
         {
             m_lmb_held = false;
