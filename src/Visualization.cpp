@@ -1,7 +1,21 @@
 #include "Visualization.hpp"
 #include "Constants.hpp"
+#include "OutputTranslation.hpp"
+#include "Utility.hpp"
 #include <opencv2/imgproc.hpp>
 #include <iostream>
+
+void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds, const std::vector<float>& hand)
+{
+    cv::rectangle(vis, palm_bounds, cv::Scalar(255, 255, 0), 1);
+    for (int j : {THUMB_JOINT2, THUMB_JOINT3})
+    {
+        auto p = getHandJointCoords(hand, j);
+        bool inside = point_in_bounds(p, palm_bounds);
+        cv::circle(vis, cv::Point(static_cast<int>(p.x), static_cast<int>(p.y)), 4,
+                   inside ? cv::Scalar(0, 255, 0) : cv::Scalar(0, 0, 255), cv::FILLED);
+    }
+}
 
 
 cv::Mat visualizePalms(const cv::Mat& image,

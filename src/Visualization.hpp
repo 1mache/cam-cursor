@@ -21,6 +21,12 @@ cv::Mat visualizeHands(const cv::Mat& image,
                        bool print_results = false, float fps = 0.0f);
 
 /**
+ * Draws palm_bounds onto vis, plus the thumb joints tested for activation:
+ * green = inside the bounds, red = outside.
+ */
+void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds, const std::vector<float>& hand);
+
+/**
  * Returns a copy of image with hand boxes, handedness and skeletons drawn on it.
  * hands: HandPoseEstimator::infer results for this image.
  * fps:   drawn in the top-left corner when > 0.

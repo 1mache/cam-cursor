@@ -149,6 +149,7 @@ int main()
             // zoomInOnHand(hand, vis);
             
             controller.mouseUpdateFromHand(palm, hand);
+            drawPalmBounds(vis, getPalmBoundingBox(palm), hand);
             // draw a debug circle 
             cv::circle(vis, controller.getTrackingPoint(hand), 10, palm_circle_color, 
                         controller.is_active() ? cv::FILLED : cv::LINE_4);
