@@ -1,5 +1,6 @@
 #include "Controller.hpp"
 #include "Utility.hpp"
+#include "OutputTranslation.hpp"
 #include <windows.h>
 #include <cmath>
 
@@ -66,12 +67,11 @@ cv::Point2f Controller::getTrackingPoint(const std::vector<float>& handpose) con
     return {c.x, c.y};
 }
 
-void Controller::mouseUpdateFromHand(const std::vector<float>& palm,
-                             const std::vector<float>& handpose)
+void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
 {
     m_hand_lost_at.reset();
 
-    auto palm_bounds  = getPalmBoundingBox(palm);
+    auto palm_bounds    = getPalmBoundsNoThumb(handpose);
     // another variable to detect activation from off to on
     bool left_click     = detectLeftClick(handpose, palm_bounds);
     bool right_click    = detectRightClick(handpose, palm_bounds);

@@ -144,12 +144,12 @@ int main()
         if(!hands.empty())
         {
             auto& hand = hands[0];
-            auto& palm = palms[0];
 
             // zoomInOnHand(hand, vis);
+
+            controller.mouseUpdateFromHand(hand);
+            drawPalmBounds(vis, getPalmBoundsNoThumb(hand), hand);
             
-            controller.mouseUpdateFromHand(palm, hand);
-            drawPalmBounds(vis, getPalmBoundingBox(palm), hand);
             // draw a debug circle 
             cv::circle(vis, controller.getTrackingPoint(hand), 10, palm_circle_color, 
                         controller.is_active() ? cv::FILLED : cv::LINE_4);

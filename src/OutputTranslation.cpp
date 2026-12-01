@@ -10,6 +10,17 @@ cv::Rect getPalmBoundingBox(const std::vector<float>& palm)
     return cv::Rect(tl, br);
 }
 
+cv::Rect getPalmBoundsNoThumb(const std::vector<float>& hand)
+{
+    std::vector<cv::Point2f> pts;
+    for(int j : {WRIST, INDEX_BASE, MIDDL_BASE, RING_BASE, PINKY_BASE})
+    {
+        auto p = getHandJointCoords(hand, j);
+        pts.emplace_back(p.x, p.y);
+    }
+    return cv::boundingRect(pts);
+}
+
 cv::Rect getHandBoundingBox(const std::vector<float>& hand)
 {
     assert(hand.size() == HAND_VEC_SIZE && "Invalid input for function");

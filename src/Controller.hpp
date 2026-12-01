@@ -28,7 +28,7 @@ public:
     cv::Point2f getTrackingPoint(const std::vector<float>& handpose) const;
 
     // when extracts the input needed from hand data
-    void mouseUpdateFromHand(const std::vector<float>& palm, const std::vector<float>& handpose);
+    void mouseUpdateFromHand(const std::vector<float>& handpose);
     // when no hand was found 
     void mouseUpdateNoHand();
 private:

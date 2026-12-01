@@ -4,6 +4,9 @@
 #include "Constants.hpp"
 
 cv::Rect    getPalmBoundingBox(const std::vector<float>& palm);
+// palm box from current-frame wrist + knuckles only. thumb joints must not shape
+// the box they're tested against, or they sit on its edge and flicker
+cv::Rect    getPalmBoundsNoThumb(const std::vector<float>& hand);
 cv::Rect    getHandBoundingBox(const std::vector<float>& hand);
 
 // gets the x and y coordinates of palm joint in terms of screen
