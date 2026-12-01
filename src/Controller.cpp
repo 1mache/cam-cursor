@@ -39,10 +39,10 @@ RECT getMonitorRect(POINT cursorpos)
 
 bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bounds)
 {
+    auto thumb_tip = getHandJointCoords(handpose, THUMB_TIP);
     auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
-    auto thumb_mid = getHandJointCoords(handpose, THUMB_JOINT2);
 
-    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_mid, palm_bounds);
+    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_tip, palm_bounds);
 }
 
 bool detectLeftClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)

@@ -32,6 +32,7 @@ inline constexpr int INDEX_BASE   = 5;
 inline constexpr int MIDDL_BASE   = 9;
 inline constexpr int RING_BASE    = 13;
 inline constexpr int PINKY_BASE   = 17;
+inline constexpr int THUMB_TIP    = 4;
 inline constexpr int THUMB_JOINT3 = 3;
 inline constexpr int THUMB_JOINT2 = 2;
 inline constexpr int INDEX_TIP    = 8;

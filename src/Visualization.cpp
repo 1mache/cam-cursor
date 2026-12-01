@@ -8,7 +8,7 @@
 void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds, const std::vector<float>& hand)
 {
     cv::rectangle(vis, palm_bounds, cv::Scalar(255, 255, 0), 1);
-    for (int j : {THUMB_JOINT2, THUMB_JOINT3})
+    for (int j : {THUMB_TIP, THUMB_JOINT3})
     {
         auto p = getHandJointCoords(hand, j);
         bool inside = point_in_bounds(p, palm_bounds);
