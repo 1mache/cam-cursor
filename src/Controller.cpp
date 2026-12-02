@@ -44,18 +44,6 @@ bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bo
 
     return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_tip, palm_bounds);
 }
-
-bool detectLeftClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
-{
-    auto indx_tip = getHandJointCoords(handpose, INDEX_TIP);
-    return point_in_bounds(indx_tip, palm_bounds);
-}
-
-bool detectRightClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
-{
-    auto middl_tip = getHandJointCoords(handpose, MIDDL_TIP);
-    return point_in_bounds(middl_tip, palm_bounds);
-}
 }
 
 cv::Point2f Controller::getTrackingPoint(const std::vector<float>& handpose) const
@@ -73,8 +61,8 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
 
     auto palm_bounds    = getPalmBoundsNoThumb(handpose);
     // another variable to detect activation from off to on
-    bool left_click     = detectLeftClick(handpose, palm_bounds);
-    bool right_click    = detectRightClick(handpose, palm_bounds);
+    bool left_click     = detectLeftClick(handpose);
+    bool right_click    = detectRightClick(handpose);
 
     bool activation_req = detectActivation(handpose, palm_bounds);
     // from inactive to active transition
@@ -197,4 +185,22 @@ float Controller::calculateGain(cv::Point2f motionDelta) const
     auto vel_multiplier = std::clamp((velocity - VELOCITY_LO)/(VELOCITY_HI - VELOCITY_LO), 0.f, 1.f);
 
     return GAIN_MIN + (GAIN_MAX - GAIN_MIN) * vel_multiplier;
+}
+
+bool Controller::detectLeftClick(const std::vector<float>& handpose)
+{
+    auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
+    auto diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, INDEX_TIP);
+    const float threshold = CLICK_PINCH_DISTANCE * std::hypot(hand.x, hand.y);
+
+    std::cout << "THRSHLD:" << threshold << " ACTL:" << std::hypot(diff.x, diff.y) << '\n';
+    return std::hypot(diff.x, diff.y) <= threshold;
+}
+
+bool Controller::detectRightClick(const std::vector<float>& handpose)
+{
+    auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
+    auto diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, MIDDL_TIP);
+
+    return std::hypot(diff.x, diff.y) <= CLICK_PINCH_DISTANCE * std::hypot(hand.x, hand.y);
 }

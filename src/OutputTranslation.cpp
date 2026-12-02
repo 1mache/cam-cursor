@@ -18,7 +18,7 @@ cv::Rect getPalmBoundsNoThumb(const std::vector<float>& hand)
         auto p = getHandJointCoords(hand, j);
         pts.emplace_back(p.x, p.y);
     }
-    return scaleRect(cv::boundingRect(pts),1.25f);
+    return scale_rect(cv::boundingRect(pts),1.25f);
 }
 
 cv::Rect getHandBoundingBox(const std::vector<float>& hand)

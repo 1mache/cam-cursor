@@ -37,7 +37,7 @@ constexpr bool point_in_bounds(const cv::Point3i& p, const cv::Rect& rect)
 }
 
 // k === multiplier by which to scale
-inline cv::Rect scaleRect(cv::Rect r, float k)
+inline cv::Rect scale_rect(cv::Rect r, float k)
 {
     const int dx = cvRound(r.width  * (k - 1.f) / 2.f);
     const int dy = cvRound(r.height * (k - 1.f) / 2.f);

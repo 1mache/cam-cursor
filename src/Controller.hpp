@@ -63,6 +63,13 @@ private:
     static constexpr float VELOCITY_LO = 0.06f;
     static_assert(VELOCITY_HI > VELOCITY_LO);
 
+    // how close fingertips need to be for a click to be registered.
+    // this times palm size.
+    static constexpr float CLICK_PINCH_DISTANCE    = 0.115f; 
+    // movements with distance bellow (wrist size * this value) 
+    // while click is happening will be discarded
+    static constexpr float CLICK_MOVEMENT_TRESHOLD = 0.005f;
+
     // how long the hand may stay lost before the controller resets
     static constexpr auto HAND_LOST_TIME = std::chrono::milliseconds(500);
     
@@ -70,4 +77,7 @@ private:
     void activationHighEdge(cv::Point2f trackpoint_init);
     cv::Point2f smoothOutMotion(cv::Point2f trackpoint_pos) const;
     float calculateGain(cv::Point2f motionDelta) const;
+
+    bool detectLeftClick(const std::vector<float>& handpose);
+    bool detectRightClick(const std::vector<float>& handpose);
 };
