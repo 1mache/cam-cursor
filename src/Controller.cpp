@@ -104,13 +104,13 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
 
         float scale_factor = (monW / c_camw) * SENSETIVITY;
         // screen delta movement
-        auto delta_s_x = delta_c_x * scale_factor * gain + m_remainder.x;
-        auto delta_s_y = delta_c_y * scale_factor * gain + m_remainder.y;
+        auto delta_s_x = delta_c_x * scale_factor * gain + m_movement_remainder.x;
+        auto delta_s_y = delta_c_y * scale_factor * gain + m_movement_remainder.y;
 
         const float step_x = std::floor(delta_s_x);   // whole pixels to move
         const float step_y = std::floor(delta_s_y);
-        m_remainder.x = delta_s_x - step_x;            // fraction kept for next frame, in [0,1)
-        m_remainder.y = delta_s_y - step_y;
+        m_movement_remainder.x = delta_s_x - step_x;            // fraction kept for next frame, in [0,1)
+        m_movement_remainder.y = delta_s_y - step_y;
 
         calcVirtualInputPosition(cursorpos.x + static_cast<int>(step_x),
                                  cursorpos.y + static_cast<int>(step_y),
@@ -171,7 +171,7 @@ void Controller::mouseUpdateNoHand()
 void Controller::activationHighEdge(cv::Point2f trackpoint_init)
 {
     m_prev_trackpoint_pos = trackpoint_init;
-    m_remainder = {};
+    m_movement_remainder = {};
 }
 
 cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const
@@ -191,9 +191,10 @@ bool Controller::detectLeftClick(const std::vector<float>& handpose)
 {
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
     auto diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, INDEX_TIP);
-    const float threshold = CLICK_PINCH_DISTANCE * std::hypot(hand.x, hand.y);
+    // hysteresis: harder to release than to press
+    const float threshold = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
 
-    std::cout << "THRSHLD:" << threshold << " ACTL:" << std::hypot(diff.x, diff.y) << '\n';
+    // std::cout << "THRSHLD:" << threshold << " ACTL:" << std::hypot(diff.x, diff.y) << '\n';
     return std::hypot(diff.x, diff.y) <= threshold;
 }
 
@@ -201,6 +202,8 @@ bool Controller::detectRightClick(const std::vector<float>& handpose)
 {
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
     auto diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, MIDDL_TIP);
-
-    return std::hypot(diff.x, diff.y) <= CLICK_PINCH_DISTANCE * std::hypot(hand.x, hand.y);
+    const float threshold = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
+    
+    std::cout << "THRSHLD:" << threshold << " ACTL:" << std::hypot(diff.x, diff.y) << '\n';
+    return std::hypot(diff.x, diff.y) <= threshold;
 }

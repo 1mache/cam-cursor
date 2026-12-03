@@ -37,7 +37,7 @@ private:
     const Kind  c_kind = Kind::Toggle;
 
     // remainder subpixel movement left from previous frame
-    cv::Point2f m_remainder           {};
+    cv::Point2f m_movement_remainder  {};
     cv::Point2f m_prev_trackpoint_pos {};
     bool m_active                {false};
     bool m_prev_frame_active     {false};
@@ -65,7 +65,9 @@ private:
 
     // how close fingertips need to be for a click to be registered.
     // this times palm size.
-    static constexpr float CLICK_PINCH_DISTANCE    = 0.115f; 
+    static constexpr float CLICK_PINCH_ON          = 0.11f; 
+    static constexpr float CLICK_PINCH_OFF         = 0.15f;
+    static_assert(CLICK_PINCH_OFF > CLICK_PINCH_ON);
     // movements with distance bellow (wrist size * this value) 
     // while click is happening will be discarded
     static constexpr float CLICK_MOVEMENT_TRESHOLD = 0.005f;
