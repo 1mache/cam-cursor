@@ -81,5 +81,5 @@ private:
     float calculateGain(cv::Point2f motionDelta) const;
 
     bool detectLeftClick(const std::vector<float>& handpose);
-    bool detectRightClick(const std::vector<float>& handpose);
+    bool detectRightClick(const std::vector<float>& handpose, const cv::Rect palm_bounds);
 };

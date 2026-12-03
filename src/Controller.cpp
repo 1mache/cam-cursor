@@ -39,10 +39,13 @@ RECT getMonitorRect(POINT cursorpos)
 
 bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bounds)
 {
-    auto thumb_tip = getHandJointCoords(handpose, THUMB_TIP);
-    auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
+    for(auto j_id : {INDEX_TIP, MIDDL_TIP, RING_TIP, PINKY_TIP})
+    {
+        if(!point_in_bounds(getHandJointCoords(handpose, j_id), palm_bounds))
+            return false;
+    }
 
-    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_tip, palm_bounds);
+    return true;
 }
 }
 
@@ -62,7 +65,7 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
     auto palm_bounds    = getPalmBoundsNoThumb(handpose);
     // another variable to detect activation from off to on
     bool left_click     = detectLeftClick(handpose);
-    bool right_click    = detectRightClick(handpose);
+    bool right_click    = detectRightClick(handpose, palm_bounds);
 
     bool activation_req = detectActivation(handpose, palm_bounds);
     // from inactive to active transition
@@ -194,16 +197,15 @@ bool Controller::detectLeftClick(const std::vector<float>& handpose)
     // hysteresis: harder to release than to press
     const float threshold = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
 
-    // std::cout << "THRSHLD:" << threshold << " ACTL:" << std::hypot(diff.x, diff.y) << '\n';
     return std::hypot(diff.x, diff.y) <= threshold;
 }
 
-bool Controller::detectRightClick(const std::vector<float>& handpose)
+bool Controller::detectRightClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
 {
-    auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
-    auto diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, MIDDL_TIP);
-    const float threshold = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
+    if(m_lmb_held) return false;
     
-    std::cout << "THRSHLD:" << threshold << " ACTL:" << std::hypot(diff.x, diff.y) << '\n';
-    return std::hypot(diff.x, diff.y) <= threshold;
+    auto thumb_tip = getHandJointCoords(handpose, THUMB_TIP);
+    auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
+
+    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_tip, palm_bounds);   
 }
