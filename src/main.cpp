@@ -2,6 +2,9 @@
 #include <opencv2/core.hpp>
 #include <opencv2/videoio.hpp>
 #include <opencv2/highgui.hpp>
+#include <spdlog/spdlog.h>
+#include <spdlog/sinks/stdout_color_sinks.h>
+#include <spdlog/sinks/basic_file_sink.h>
 #include <windows.h>
 
 #include <cassert>
@@ -22,6 +25,8 @@ static constexpr int DEVICE_ID = 0;
 static constexpr int API_ID    = cv::CAP_ANY;
 static constexpr int ESC_KEY   = 27;
 
+static constexpr int INFO_VECTOR_MAX_SIZE = 10000;
+
 // MODEL_DIR is set by CMake to <repo>/models, so the exe finds the models
 // no matter which directory it is started from.
 static const std::string PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
@@ -31,6 +36,19 @@ std::vector<float> palmFromHand(const std::vector<float>& hand);
 
 int main()
 {
+    auto log_console = std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
+    auto log_file    = std::make_shared<spdlog::sinks::basic_file_sink_mt>("logs/cam-cursor.log", true);
+
+    auto logger = std::make_shared<spdlog::logger>("cam-cursor", spdlog::sinks_init_list{log_console, log_file});
+    spdlog::set_default_logger(logger);
+    spdlog::flush_on(spdlog::level::warn);
+    spdlog::set_pattern("[%H:%M:%S.%e] [%^%l%$] %v");
+
+    #ifdef DEBUG
+    // by default its info
+        spdlog::set_level(spdlog::level::debug);
+    #endif
+
     // to get cursor position in raw pixels
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // Win10 1703+
 
@@ -165,7 +183,7 @@ int main()
         cv::imshow("Live cam", vis);
         if(cv::waitKey(5) == ESC_KEY || cv::getWindowProperty("Live cam", cv::WND_PROP_VISIBLE) < 1)
         {
-            std::cout << "Terminating\n"; 
+            spdlog::info("(ESC) Terminating..."); 
             break;
         }
     }
@@ -174,8 +192,10 @@ int main()
     auto average = [](const std::vector<uint16_t>& v) {
         return v.empty() ? 0.0 : std::accumulate(v.begin(), v.end(), 0.0) / static_cast<double>(v.size());
     };
-    std::cout << "Avg palm inference: " << average(palm_inf_millis) << " ms\n"
-              << "Avg hand inference: " << average(hand_inf_millis) << " ms\n";
+
+    spdlog::info("Avg palm inference: {:.2f} ms", average(palm_inf_millis));
+    spdlog::info("Avg hand inference: {:.2f} ms", average(hand_inf_millis));
+
     return 0;
 }
 
