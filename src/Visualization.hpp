@@ -8,8 +8,8 @@
  * fps:     drawn in the top-left corner when > 0.
  */
 cv::Mat visualizePalms(const cv::Mat& image,
-                  const std::vector<std::vector<float>>& results,
-                  bool print_results = false, float fps = 0.0f);
+                       const std::vector<std::vector<float>>& results,
+                       float fps = 0.0f);
 
 /**
  * Returns a copy of image with hand boxes, handedness and skeletons drawn on it.
@@ -18,13 +18,12 @@ cv::Mat visualizePalms(const cv::Mat& image,
  */
 cv::Mat visualizeHands(const cv::Mat& image,
                        const std::vector<std::vector<float>>& hands,
-                       bool print_results = false, float fps = 0.0f);
+                       float fps = 0.0f);
 
 /**
- * Draws palm_bounds onto vis, plus the thumb joints tested for activation:
- * green = inside the bounds, red = outside.
+ * Draws palm_bounds onto vis
  */
-void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds, const std::vector<float>& hand);
+void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds);
 
 /**
  * Returns a copy of image with hand boxes, handedness and skeletons drawn on it.

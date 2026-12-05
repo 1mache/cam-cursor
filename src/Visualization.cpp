@@ -5,22 +5,14 @@
 #include <opencv2/imgproc.hpp>
 #include <iostream>
 
-void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds, const std::vector<float>& hand)
+void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds)
 {
     cv::rectangle(vis, palm_bounds, cv::Scalar(255, 255, 0), 1);
-    for (int j : {THUMB_TIP, THUMB_JOINT3})
-    {
-        auto p = getHandJointCoords(hand, j);
-        bool inside = point_in_bounds(p, palm_bounds);
-        cv::circle(vis, cv::Point(static_cast<int>(p.x), static_cast<int>(p.y)), 4,
-                   inside ? cv::Scalar(0, 255, 0) : cv::Scalar(0, 0, 255), cv::FILLED);
-    }
 }
 
 
 cv::Mat visualizePalms(const cv::Mat& image,
-                  const std::vector<std::vector<float>>& results,
-                  bool print_results, float fps) 
+                  const std::vector<std::vector<float>>& results, float fps) 
 {
     cv::Mat output = image.clone();
 
@@ -55,29 +47,13 @@ cv::Mat visualizePalms(const cv::Mat& image,
                             static_cast<int>(result[base + 1]));
             cv::circle(output, point, 2, cv::Scalar(0, 0, 255), 2);
         }
-
-        if (print_results) 
-        {
-            std::cout << "-----------palm " << i + 1 << "-----------\n";
-            std::cout << "score: " << score << "\n";
-            std::cout << "palm box: [" << result[BOX_X1] << ", " << result[BOX_Y1] << ", "
-                      << result[BOX_X2] << ", " << result[BOX_Y2] << "]\n";
-            std::cout << "palm landmarks:\n";
-            for (size_t j = 0; j < MAX_PALM_JOINTS; j++)
-            {
-                const size_t base = LANDMARKS_START + j * PALM_LANDMARK_STRIDE;
-                std::cout << "\t(" << result[base] << ", "
-                          << result[base + 1] << ")\n";
-            }
-        }
     }
 
     return output;
 }
 
 cv::Mat visualizeHands(const cv::Mat& image,
-                       const std::vector<std::vector<float>>& hands,
-                       bool print_results, float fps)
+                       const std::vector<std::vector<float>>& hands, float fps)
 {
     // Bones as landmark index pairs: wrist to each finger base, then along each finger.
     static constexpr std::array<std::pair<size_t, size_t>, 20> BONES = {{
@@ -125,22 +101,6 @@ cv::Mat visualizeHands(const cv::Mat& image,
         {
             int radius = std::clamp(5 - static_cast<int>(std::floor(screen[j * HAND_LANDMARK_STRIDE + 2] / 5.0f)), 0, 14);
             cv::circle(output, point(j), radius, cv::Scalar(0, 0, 255), -1);
-        }
-
-        if (print_results)
-        {
-            std::cout << "-----------hand " << i + 1 << "-----------\n";
-            std::cout << "conf: " << hand[HAND_SCORE_IDX] << "\n";
-            std::cout << "handedness: " << handedness << "\n";
-            std::cout << "hand box: [" << hand[BOX_X1] << ", " << hand[BOX_Y1] << ", "
-                      << hand[BOX_X2] << ", " << hand[BOX_Y2] << "]\n";
-            std::cout << "hand landmarks:\n";
-            for (size_t j = 0; j < MAX_HAND_JOINTS; j++)
-            {
-                std::cout << "\t(" << screen[j * HAND_LANDMARK_STRIDE] << ", "
-                          << screen[j * HAND_LANDMARK_STRIDE + 1]
-                          << ", " << screen[j * HAND_LANDMARK_STRIDE + 2] << ")\n";
-            }
         }
     }
 

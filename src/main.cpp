@@ -171,7 +171,7 @@ int main()
         float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
         lastFrameTime = now;
 
-        cv::Mat vis = visualizeHands(ff, hands, false, fps);
+        cv::Mat vis = visualizeHands(ff, hands, fps);
         if(!hands.empty())
         {
             auto& hand = hands[0];
@@ -179,7 +179,7 @@ int main()
             // zoomInOnHand(hand, vis);
 
             controller.mouseUpdateFromHand(hand);
-            drawPalmBounds(vis, getPalmBoundsNoThumb(hand), hand);
+            drawPalmBounds(vis, getPalmBoundsNoThumb(hand));
             
             // draw a debug circle 
             cv::circle(vis, controller.getTrackingPoint(hand), 10, palm_circle_color, 
