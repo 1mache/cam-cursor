@@ -1,18 +1,17 @@
 #pragma once
 #include <cassert>
-#include <cstddef>
 #include <opencv2/geometry.hpp>
 
 #include <concepts>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <windows.h>
+#include <spdlog/spdlog.h>
 
 /** @brief Logs @p message, shows a message box, and terminates immediately. Active in release too. */
 [[noreturn]] inline void fatalError(const std::string& message)
 {
-    std::cerr << "Fatal error: " << message << '\n';
+    spdlog::critical("Fatal error {} terminating", message);
     MessageBoxA(nullptr, message.c_str(), "Fatal Error", MB_ICONERROR | MB_OK);
     std::exit(EXIT_FAILURE);
 }

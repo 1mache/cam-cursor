@@ -9,7 +9,6 @@
 
 #include <cassert>
 #include <filesystem>
-#include <iostream>
 #include <numeric>
 
 #include "Constants.hpp"

@@ -3,7 +3,6 @@
 #include "OutputTranslation.hpp"
 #include "Utility.hpp"
 #include <opencv2/imgproc.hpp>
-#include <iostream>
 
 void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds)
 {
