@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21) # $<TARGET_RUNTIME_DLLS>
+cmake_minimum_required(VERSION 3.25)
 
 project(
     "cam-cursor"
@@ -40,6 +40,15 @@ add_compile_definitions($<$<CONFIG:Debug>:DEBUG>)
 
 # Set OpenCV_DIR (cache or environment variable) to the dir holding OpenCVConfig.cmake.
 find_package(OpenCV CONFIG REQUIRED)
+include(FetchContent)
+FetchContent_Declare(
+    spdlog
+    GIT_REPOSITORY https://github.com/gabime/spdlog.git
+    GIT_TAG v1.17.0
+    GIT_SHALLOW TRUE
+    SYSTEM
+)
+Fetchcontent_MakeAvailable(spdlog)
 
 # Executable
 add_executable(${EXECUTABLE_NAME})
@@ -53,6 +62,7 @@ target_link_libraries(
     ${EXECUTABLE_NAME}
     PRIVATE
             ${OpenCV_LIBS}
+            spdlog::spdlog
             user32)
 
 if(${ENABLE_WARNINGS})
