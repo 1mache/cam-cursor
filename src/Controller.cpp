@@ -65,7 +65,7 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
     auto palm_bounds    = getPalmBoundsNoThumb(handpose);
     // another variable to detect activation from off to on
     bool left_click     = detectLeftClick(handpose);
-    bool right_click    = detectRightClick(handpose, palm_bounds);
+    bool right_click    = detectRightClick(handpose);
 
     bool activation_req = detectActivation(handpose, palm_bounds);
     // from inactive to active transition
@@ -193,19 +193,20 @@ float Controller::calculateGain(cv::Point2f motionDelta) const
 bool Controller::detectLeftClick(const std::vector<float>& handpose)
 {
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
-    auto diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, INDEX_TIP);
-    // hysteresis: harder to release than to press
+    auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, INDEX_TIP);
+    // harder to release than to press
     const float threshold = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
 
-    return std::hypot(diff.x, diff.y) <= threshold;
+    return std::hypot(pinch_diff.x, pinch_diff.y) <= threshold;
 }
 
-bool Controller::detectRightClick(const std::vector<float>& handpose, const cv::Rect palm_bounds)
+bool Controller::detectRightClick(const std::vector<float>& handpose)
 {
     if(m_lmb_held) return false;
     
-    auto thumb_tip = getHandJointCoords(handpose, THUMB_TIP);
-    auto thumb_top = getHandJointCoords(handpose, THUMB_JOINT3);
+    auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
+    auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, PINKY_TIP);
+    const float threshold = (m_rmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
 
-    return point_in_bounds(thumb_top, palm_bounds) && point_in_bounds(thumb_tip, palm_bounds);   
+    return std::hypot(pinch_diff.x, pinch_diff.y) <= threshold;   
 }
