@@ -48,6 +48,9 @@ int main()
     capture.set(cv::CAP_PROP_BUFFERSIZE, 1);   // newest frame, not queued old ones
     capture.set(cv::CAP_PROP_FPS, 60);         // if the camera supports it
     
+    cv::namedWindow("Live cam");
+    cv::setWindowProperty("Live cam", cv::WND_PROP_TOPMOST, 1);
+    
     auto lastFrameTime = std::chrono::steady_clock::now();
     
     std::vector<uint16_t> palm_inf_millis;
@@ -159,7 +162,6 @@ int main()
             controller.mouseUpdateNoHand();
         }
         
-
         cv::imshow("Live cam", vis);
         if(cv::waitKey(5) == ESC_KEY || cv::getWindowProperty("Live cam", cv::WND_PROP_VISIBLE) < 1)
         {
