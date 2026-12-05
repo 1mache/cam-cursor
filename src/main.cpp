@@ -27,6 +27,16 @@ static constexpr int ESC_KEY   = 27;
 
 static constexpr int INFO_VECTOR_MAX_SIZE = 10000;
 
+template<typename T>
+void info_vector_push(std::vector<T>& v, T t)
+{
+    if(v.size() >= INFO_VECTOR_MAX_SIZE)
+        return;
+
+    v.push_back(t);    
+}
+
+
 // MODEL_DIR is set by CMake to <repo>/models, so the exe finds the models
 // no matter which directory it is started from.
 static const std::string PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
@@ -49,6 +59,11 @@ int main()
         spdlog::set_level(spdlog::level::debug);
     #endif
 
+    std::vector<uint16_t> palm_inf_millis;
+    palm_inf_millis.reserve(INFO_VECTOR_MAX_SIZE);
+    std::vector<uint16_t> hand_inf_millis;
+    hand_inf_millis.reserve(INFO_VECTOR_MAX_SIZE);
+
     // to get cursor position in raw pixels
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // Win10 1703+
 
@@ -70,11 +85,6 @@ int main()
     cv::setWindowProperty("Live cam", cv::WND_PROP_TOPMOST, 1);
     
     auto lastFrameTime = std::chrono::steady_clock::now();
-    
-    std::vector<uint16_t> palm_inf_millis;
-    palm_inf_millis.reserve(10000);
-    std::vector<uint16_t> hand_inf_millis;
-    hand_inf_millis.reserve(10000);
     
     Controller controller{
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_WIDTH)), 
@@ -108,7 +118,7 @@ int main()
                 RAIIClock clock{&hand_duration};
                 return handEstimator.infer(ff, palm);
             }();
-            hand_inf_millis.push_back(static_cast<uint16_t>(hand_duration));
+            info_vector_push(hand_inf_millis,static_cast<uint16_t>(hand_duration));
 
             if(hand)
             {
@@ -128,7 +138,7 @@ int main()
             }
             if(!palms.empty())
             {
-                palm_inf_millis.push_back(static_cast<uint16_t>(palm_duration));
+                info_vector_push(palm_inf_millis, static_cast<uint16_t>(palm_duration));
             }
 
             for(const auto& palm : palms)
@@ -138,7 +148,7 @@ int main()
                     RAIIClock clock{&hand_duration};
                     return handEstimator.infer(ff, palm);
                 }();
-                hand_inf_millis.push_back(static_cast<uint16_t>(hand_duration));
+                info_vector_push(hand_inf_millis, static_cast<uint16_t>(hand_duration));
     
                 if(hand)
                 {
