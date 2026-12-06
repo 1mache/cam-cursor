@@ -46,6 +46,9 @@ private:
     OptTimePoint m_rmb_lost_at  {};
 
     // Tweakables:
+   
+    static constexpr int LMB_PINCH_FINGER = INDEX_TIP;
+    static constexpr int RMB_PINCH_FINGER = MIDDL_TIP;
     // constant multiplier while scaled
     static constexpr float SENSETIVITY = 1.5f;
     // apply this much of the actual motion

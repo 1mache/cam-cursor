@@ -182,7 +182,7 @@ float Controller::calculateGain(cv::Point2f motionDelta) const
 bool Controller::detectLeftClick(const std::vector<float>& handpose)
 {
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
-    auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, INDEX_TIP);
+    auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, LMB_PINCH_FINGER);
     // harder to release than to press
     const float threshold = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
 
@@ -194,7 +194,7 @@ bool Controller::detectRightClick(const std::vector<float>& handpose)
     if(m_lmb_held) return false;
     
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
-    auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, PINKY_TIP);
+    auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, RMB_PINCH_FINGER);
     const float threshold = (m_rmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
 
     return std::hypot(pinch_diff.x, pinch_diff.y) <= threshold;   
