@@ -48,7 +48,7 @@ private:
     // Tweakables:
    
     static constexpr int LMB_PINCH_FINGER = INDEX_TIP;
-    static constexpr int RMB_PINCH_FINGER = MIDDL_TIP;
+    static constexpr int RMB_PINCH_FINGER = PINKY_TIP;
     // constant multiplier while scaled
     static constexpr float SENSETIVITY = 1.5f;
     // apply this much of the actual motion
@@ -70,13 +70,13 @@ private:
     static_assert(CLICK_PINCH_OFF > CLICK_PINCH_ON);
     // movements with distance bellow (wrist size * this value) 
     // while click is happening will be discarded
+    //TODO: do I need this?
     static constexpr float CLICK_MOVEMENT_TRESHOLD = 0.005f;
 
     // how long the hand may stay lost before the controller resets
-    static constexpr auto HAND_LOST_TIME = std::chrono::milliseconds(500);
+    static constexpr auto HAND_LOST_TIME  = std::chrono::milliseconds(500);
     // how long the click must be recognized as let go befor m_{l/r}mb_held flags reset
-    static constexpr auto LMB_LOST_TIME = std::chrono::milliseconds(100);
-    static constexpr auto RMB_LOST_TIME = std::chrono::milliseconds(100);
+    static constexpr auto CLICK_LOST_TIME = std::chrono::milliseconds(100);
     
     // describes what happens on the high edge of activation regardless of kind
     void activationHighEdge(cv::Point2f trackpoint_init);

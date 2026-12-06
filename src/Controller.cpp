@@ -62,11 +62,11 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
 {
     m_hand_lost_at.reset();
 
-    auto palm_bounds    = getPalmBoundsNoThumb(handpose);
-    // another variable to detect activation from off to on
-    bool left_click     = detectLeftClick(handpose);
-    bool right_click    = detectRightClick(handpose);
+    INPUT in{};
+    in.type = INPUT_MOUSE;
 
+    // ACTIVATION: 
+    auto palm_bounds    = getPalmBoundsNoThumb(handpose);
     bool activation_req = detectActivation(handpose, palm_bounds);
     
     // rising edge
@@ -75,12 +75,9 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
         activationHighEdge(getTrackingPoint(handpose));
         m_active = !m_active; // toggle
     }
-
-    // only relevant for toggle
     m_prev_frame_active = activation_req;
 
-    INPUT in{};
-    in.type = INPUT_MOUSE;
+    // MOVEMENT:
     if(m_active)
     {
         auto trackpoint_pos = getTrackingPoint(handpose);
@@ -114,6 +111,9 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
         m_prev_trackpoint_pos = smoothed_trackpoint_pos;
     }
     
+    // CLICKING:
+    bool left_click  = detectLeftClick(handpose);
+    bool right_click = detectRightClick(handpose);
      
     // mouse button clicks
     if (left_click != m_lmb_held)
@@ -184,18 +184,56 @@ bool Controller::detectLeftClick(const std::vector<float>& handpose)
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
     auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, LMB_PINCH_FINGER);
     // harder to release than to press
-    const float threshold = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
+    const float pinch_distance  = std::hypot(pinch_diff.x, pinch_diff.y);
+    const float threshold       = (m_lmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
+    
+    if(pinch_distance <= threshold)
+    {
+        m_lmb_lost_at.reset();
+        return true;
+    }
 
-    return std::hypot(pinch_diff.x, pinch_diff.y) <= threshold;
+    if(m_lmb_held) // only if it was held in the first place
+    {
+        // then it was lost
+        const auto now = std::chrono::steady_clock::now();
+        if(!m_lmb_lost_at)
+            m_lmb_lost_at = now;
+        
+        if(now - *m_lmb_lost_at < CLICK_LOST_TIME)
+            return true; // still isnt truly lost
+
+        m_lmb_lost_at.reset(); // hand truly lost
+    }
+
+    return false;
 }
 
 bool Controller::detectRightClick(const std::vector<float>& handpose)
 {
-    if(m_lmb_held) return false;
-    
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
     auto pinch_diff = getHandJointCoords(handpose, THUMB_TIP) - getHandJointCoords(handpose, RMB_PINCH_FINGER);
+    const float pinch_distance = std::hypot(pinch_diff.x, pinch_diff.y);
     const float threshold = (m_rmb_held ? CLICK_PINCH_OFF : CLICK_PINCH_ON) * std::hypot(hand.x, hand.y);
 
-    return std::hypot(pinch_diff.x, pinch_diff.y) <= threshold;   
+    if(pinch_distance <= threshold)
+    {
+        m_rmb_lost_at.reset();
+        return true;
+    }
+
+    if(m_rmb_held) // only if it was held in the first place
+    {
+        // then it was lost
+        const auto now = std::chrono::steady_clock::now();
+        if(!m_rmb_lost_at)
+            m_rmb_lost_at = now;
+        
+        if(now - *m_rmb_lost_at < CLICK_LOST_TIME)
+            return true; // still isnt truly lost
+
+        m_rmb_lost_at.reset(); // hand truly lost
+    }
+
+    return false;   
 }
