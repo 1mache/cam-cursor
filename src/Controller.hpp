@@ -79,6 +79,9 @@ private:
     cv::Point2f smoothOutMotion(cv::Point2f trackpoint_pos) const;
     float calculateGain(cv::Point2f motionDelta) const;
 
+    bool detectPinchClick(const std::vector<float>& handpose, 
+                          int fingertip_id, bool click_held, OptTimePoint& click_lost_timestamp);
+
     bool detectLeftClick(const std::vector<float>& handpose);
     bool detectRightClick(const std::vector<float>& handpose);
 };
