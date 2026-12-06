@@ -68,10 +68,6 @@ private:
     static constexpr float CLICK_PINCH_ON          = 0.11f; 
     static constexpr float CLICK_PINCH_OFF         = 0.15f;
     static_assert(CLICK_PINCH_OFF > CLICK_PINCH_ON);
-    // movements with distance bellow (wrist size * this value) 
-    // while click is happening will be discarded
-    //TODO: do I need this?
-    static constexpr float CLICK_MOVEMENT_TRESHOLD = 0.005f;
 
     // how long the hand may stay lost before the controller resets
     static constexpr auto HAND_LOST_TIME  = std::chrono::milliseconds(500);
