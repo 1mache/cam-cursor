@@ -82,6 +82,7 @@ private:
     bool detectPinchClick(const std::vector<float>& handpose, 
                           int fingertip_id, bool click_held, OptTimePoint& click_lost_timestamp);
 
-    bool detectLeftClick(const std::vector<float>& handpose);
-    bool detectRightClick(const std::vector<float>& handpose);
+    bool detectHandJointsInsidePalm(const std::vector<float>& handpose, cv::Rect palm_bounds,
+                                    const std::vector<int>& hand_joint_ids, 
+                                    float scale_palm_bounds = 0.0f);
 };

@@ -36,17 +36,6 @@ RECT getMonitorRect(POINT cursorpos)
 
     return mi.rcMonitor;
 }
-
-bool detectActivation(const std::vector<float>& handpose, const cv::Rect palm_bounds)
-{
-    for(auto j_id : {INDEX_TIP, MIDDL_TIP, RING_TIP, PINKY_TIP})
-    {
-        if(!point_in_bounds(getHandJointCoords(handpose, j_id), palm_bounds))
-            return false;
-    }
-
-    return true;
-}
 }
 
 cv::Point2f Controller::getTrackingPoint(const std::vector<float>& handpose) const
@@ -67,7 +56,8 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
 
     // ACTIVATION: 
     auto palm_bounds    = getPalmBoundsNoThumb(handpose);
-    bool activation_req = detectActivation(handpose, palm_bounds);
+    bool activation_req = detectHandJointsInsidePalm(handpose, palm_bounds,  
+                                                     {INDEX_TIP, MIDDL_TIP, RING_TIP, PINKY_TIP}, 1.33f);
     
     // rising edge
     if(!m_prev_frame_active && activation_req)
@@ -112,9 +102,9 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
     }
     
     // CLICKING:
-    bool left_click  = detectLeftClick(handpose);
-    bool right_click = detectRightClick(handpose);
-     
+    bool left_click  = detectPinchClick(handpose, INDEX_TIP, m_lmb_held, m_lmb_lost_at);
+    bool right_click = detectPinchClick(handpose, PINKY_TIP, m_rmb_held, m_rmb_lost_at);
+    
     // mouse button clicks
     if (left_click != m_lmb_held)
     {
@@ -209,12 +199,23 @@ bool Controller::detectPinchClick(const std::vector<float>& handpose,
     return false;
 }
 
-bool Controller::detectLeftClick(const std::vector<float>& handpose)
+bool Controller::detectHandJointsInsidePalm(const std::vector<float>& handpose,
+                                            cv::Rect                  palm_bounds,
+                                            const std::vector<int>&   hand_joint_ids,
+                                            float scale_palm_bounds)
 {
-    return detectPinchClick(handpose, INDEX_TIP, m_lmb_held, m_lmb_lost_at);
-}
+    assert(scale_palm_bounds >= 0.0f && "detectHandJointsInsidePalm: negative scale");
 
-bool Controller::detectRightClick(const std::vector<float>& handpose)
-{
-    return detectPinchClick(handpose, PINKY_TIP, m_rmb_held, m_rmb_lost_at);
+    if(scale_palm_bounds > 0.0f)
+    {
+        palm_bounds = scale_rect(palm_bounds, scale_palm_bounds);
+    }
+
+    for(auto j_id : hand_joint_ids)
+    {
+        if(!point_in_bounds(getHandJointCoords(handpose, j_id), palm_bounds))
+            return false;
+    }
+
+    return true;
 }
