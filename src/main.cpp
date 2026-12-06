@@ -41,7 +41,12 @@ void info_vector_push(std::vector<T>& v, T t)
 static const std::string PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
 static const std::string HAND_MODEL_PATH = MODEL_DIR "/handpose_estimation_mediapipe_2023feb.onnx";
 
+// how far ahead to predict the reused palm, as a fraction of last frame's movement
+static constexpr float CROP_LEAD = 0.8f;
+
 std::vector<float> palmFromHand(const std::vector<float>& hand);
+cv::Point2f palmCenter(const std::vector<float>& palm);
+void shiftPalm(std::vector<float>& palm, cv::Point2f d);
 
 int main()
 {
@@ -92,6 +97,8 @@ int main()
 
     // hand kept from previous frame of the loop
     std::vector<float> prev_hand{};
+    // palm from two frames ago, to know how the hand moved last frame
+    std::vector<float> prev_prev_palm{};
     while(true)
     {
         capture.read(frame);
@@ -112,6 +119,12 @@ int main()
         if(!prev_hand.empty())
         {
             auto palm = palmFromHand(prev_hand);
+            // predict where the palm is this frame: assume it keeps last frame's movement
+            if(!prev_prev_palm.empty())
+            {
+                // same as shifting the window that we see the palm through since hand estimator sees around the palm
+                shiftPalm(palm, (palmCenter(palm) - palmCenter(prev_prev_palm)) * CROP_LEAD);
+            }
             int64_t hand_duration{0};
             auto hand = [&] {
                 RAIIClock clock{&hand_duration};
@@ -156,6 +169,8 @@ int main()
             }
         }
 
+        // unshifted palm of the real last result; empty if the hand was lost
+        prev_prev_palm = prev_hand.empty() ? std::vector<float>{} : palmFromHand(prev_hand);
         if(!hands.empty())
         {
             prev_hand = hands[0];
@@ -239,4 +254,23 @@ std::vector<float> palmFromHand(const std::vector<float>& hand)
     palm[PALM_SCORE_IDX] = hand[HAND_SCORE_IDX];
 
     return palm;
+}
+
+cv::Point2f palmCenter(const std::vector<float>& palm)
+{
+    return {(palm[BOX_X1] + palm[BOX_X2]) / 2.f, (palm[BOX_Y1] + palm[BOX_Y2]) / 2.f};
+}
+
+// moves the palm box and all its landmarks by d
+void shiftPalm(std::vector<float>& palm, cv::Point2f d)
+{
+    palm[BOX_X1] += d.x;
+    palm[BOX_X2] += d.x;
+    palm[BOX_Y1] += d.y;
+    palm[BOX_Y2] += d.y;
+    for(size_t i = 0; i < MAX_PALM_JOINTS; ++i)
+    {
+        palm[LANDMARKS_START + i * PALM_LANDMARK_STRIDE]     += d.x;
+        palm[LANDMARKS_START + i * PALM_LANDMARK_STRIDE + 1] += d.y;
+    }
 }
