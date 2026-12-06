@@ -9,11 +9,7 @@
 
 class Controller
 {
-    enum Kind
-    {
-        Button, 
-        Toggle
-    };
+    using OptTimePoint = std::optional<std::chrono::steady_clock::time_point>;
 public:    
     Controller(int cam_width, int cam_height)
         :c_camw{static_cast<float>(cam_width)}, c_camh{static_cast<float>(cam_height)}
@@ -22,7 +18,7 @@ public:
     bool is_active()
     {
         return m_active;
-    } 
+    }  
 
     // returns the palm's center, taken from hand landmarks
     cv::Point2f getTrackingPoint(const std::vector<float>& handpose) const;
@@ -34,19 +30,20 @@ public:
 private:
     const float c_camw;
     const float c_camh;
-    const Kind  c_kind = Kind::Toggle;
 
     // remainder subpixel movement left from previous frame
     cv::Point2f m_movement_remainder  {};
     cv::Point2f m_prev_trackpoint_pos {};
     bool m_active                {false};
     bool m_prev_frame_active     {false};
-    bool m_was_active            {false};
     bool m_lmb_held              {false};
     bool m_rmb_held              {false};
 
     // set on the first frame the hand goes missing, cleared when it's found again
-    std::optional<std::chrono::steady_clock::time_point> m_hand_lost_at {};
+    OptTimePoint m_hand_lost_at {};
+    // respectively set on the first frame of falling edge of m_{l/r}mb_held
+    OptTimePoint m_lmb_lost_at  {};
+    OptTimePoint m_rmb_lost_at  {};
 
     // Tweakables:
     // constant multiplier while scaled
@@ -74,6 +71,9 @@ private:
 
     // how long the hand may stay lost before the controller resets
     static constexpr auto HAND_LOST_TIME = std::chrono::milliseconds(500);
+    // how long the click must be recognized as let go befor m_{l/r}mb_held flags reset
+    static constexpr auto LMB_LOST_TIME = std::chrono::milliseconds(100);
+    static constexpr auto RMB_LOST_TIME = std::chrono::milliseconds(100);
     
     // describes what happens on the high edge of activation regardless of kind
     void activationHighEdge(cv::Point2f trackpoint_init);

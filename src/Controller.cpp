@@ -68,18 +68,12 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
     bool right_click    = detectRightClick(handpose);
 
     bool activation_req = detectActivation(handpose, palm_bounds);
-    // from inactive to active transition
-    bool rising_edge = !m_prev_frame_active && activation_req;
-    if(rising_edge)
-        activationHighEdge(getTrackingPoint(handpose));
     
-    if(c_kind == Toggle && rising_edge)
+    // rising edge
+    if(!m_prev_frame_active && activation_req)
     {
+        activationHighEdge(getTrackingPoint(handpose));
         m_active = !m_active; // toggle
-    }
-    if(c_kind == Button) 
-    {
-        m_active = activation_req;
     }
 
     // only relevant for toggle
@@ -89,8 +83,6 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
     in.type = INPUT_MOUSE;
     if(m_active)
     {
-        m_was_active = true;
-
         auto trackpoint_pos = getTrackingPoint(handpose);
         // only go alpha times the distance (alpha is in [0,1] )
         auto smoothed_trackpoint_pos = smoothOutMotion(trackpoint_pos);
@@ -122,17 +114,15 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
         m_prev_trackpoint_pos = smoothed_trackpoint_pos;
     }
     
-    // only processed if mouse was ever moved to avoid clicks when hand first appers 
-    if(m_was_active) 
-    {    // mouse button clicks
-        if (left_click != m_lmb_held)
-        {
-            in.mi.dwFlags |= left_click ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
-        }
-        if (right_click != m_rmb_held)
-        {
-            in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
-        }
+     
+    // mouse button clicks
+    if (left_click != m_lmb_held)
+    {
+        in.mi.dwFlags |= left_click ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+    }
+    if (right_click != m_rmb_held)
+    {
+        in.mi.dwFlags |= right_click ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
     }
     
     if (SendInput(1, &in, sizeof(INPUT)) != 0)
@@ -152,7 +142,6 @@ void Controller::mouseUpdateNoHand()
     if(now - *m_hand_lost_at < HAND_LOST_TIME)
         return;
 
-    m_was_active = false;
     m_active = false;
     m_prev_frame_active = false;
 
