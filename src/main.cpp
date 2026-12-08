@@ -35,6 +35,21 @@ void info_vector_push(std::vector<T>& v, T t)
     v.push_back(t);    
 }
 
+void loggerInit()
+{
+    auto log_console = std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
+    auto log_file    = std::make_shared<spdlog::sinks::basic_file_sink_mt>("logs/cam-cursor.log", true);
+
+    auto logger = std::make_shared<spdlog::logger>("cam-cursor", spdlog::sinks_init_list{log_console, log_file});
+    spdlog::set_default_logger(logger);
+    spdlog::flush_on(spdlog::level::warn);
+    spdlog::set_pattern("[%H:%M:%S.%e] [%^%l%$] %v");
+
+    #ifdef DEBUG
+    // by default its info
+        spdlog::set_level(spdlog::level::debug);
+    #endif
+}
 
 // MODEL_DIR is set by CMake to <repo>/models, so the exe finds the models
 // no matter which directory it is started from.
@@ -50,18 +65,7 @@ void shiftPalm(std::vector<float>& palm, cv::Point2f d);
 
 int main()
 {
-    auto log_console = std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
-    auto log_file    = std::make_shared<spdlog::sinks::basic_file_sink_mt>("logs/cam-cursor.log", true);
-
-    auto logger = std::make_shared<spdlog::logger>("cam-cursor", spdlog::sinks_init_list{log_console, log_file});
-    spdlog::set_default_logger(logger);
-    spdlog::flush_on(spdlog::level::warn);
-    spdlog::set_pattern("[%H:%M:%S.%e] [%^%l%$] %v");
-
-    #ifdef DEBUG
-    // by default its info
-        spdlog::set_level(spdlog::level::debug);
-    #endif
+    loggerInit();
 
     std::vector<uint16_t> palm_inf_millis;
     palm_inf_millis.reserve(INFO_VECTOR_MAX_SIZE);
