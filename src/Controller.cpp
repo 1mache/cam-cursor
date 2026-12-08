@@ -213,7 +213,7 @@ bool Controller::detectHandJointsInsidePalm(const std::vector<float>& handpose,
 
     for(auto j_id : hand_joint_ids)
     {
-        if(!point_in_bounds(getHandJointCoords(handpose, j_id), palm_bounds))
+        if(!pointInRect(getHandJointCoords(handpose, j_id), palm_bounds))
             return false;
     }
 
