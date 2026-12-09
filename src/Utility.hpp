@@ -8,6 +8,9 @@
 #include <windows.h>
 #include <spdlog/spdlog.h>
 
+namespace camcursor
+{
+
 /** @brief Logs @p message, shows a message box, and terminates immediately. Active in release too. */
 [[noreturn]] inline void fatalError(const std::string& message)
 {
@@ -42,3 +45,5 @@ inline cv::Rect scale_rect(cv::Rect r, float k)
     const int dy = cvRound(static_cast<float>(r.height) * (k - 1.f) / 2.f);
     return r - cv::Point(dx, dy) + cv::Size(2 * dx, 2 * dy);
 }
+
+} // namespace camcursor

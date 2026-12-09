@@ -2,6 +2,9 @@
 #include "Utility.hpp"
 #include <cassert>
 
+namespace camcursor
+{
+
 cv::Rect getPalmBoundingBox(const std::vector<float>& palm)
 {
     assert(palm.size() == PALM_VEC_SIZE && "Invalid input for function");
@@ -44,3 +47,5 @@ cv::Point3f getHandJointCoords(const std::vector<float>& hand, int joint_id)
     const size_t base = LANDMARKS_START + toSizeT(joint_id) * HAND_LANDMARK_STRIDE;
     return cv::Point3f{hand[base], hand[base + 1], hand[base + 2]};
 }
+
+} // namespace camcursor

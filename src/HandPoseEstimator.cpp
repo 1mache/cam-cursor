@@ -12,6 +12,9 @@
 #include <iostream>
 #include <utility>
 
+namespace camcursor
+{
+
 namespace
 {
 // The palm box only covers the palm; these grow it to cover the whole hand.
@@ -268,3 +271,5 @@ std::optional<std::vector<float>> HandPoseEstimator::postprocess(
     result[HAND_SCORE_IDX] = conf;
     return result;
 }
+
+} // namespace camcursor

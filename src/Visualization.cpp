@@ -4,21 +4,28 @@
 #include "Utility.hpp"
 #include <opencv2/imgproc.hpp>
 
-void drawPalmBounds(cv::Mat& vis, const cv::Rect& palm_bounds)
+namespace camcursor
+{
+
+void drawPalmBounds(cv::Mat& vis, cv::Rect palm_bounds)
 {
     cv::rectangle(vis, palm_bounds, cv::Scalar(255, 255, 0), 1);
 }
 
+void displayFps(cv::Mat& vis, float fps)
+{
+    cv::putText(vis, cv::format("FPS: %.2f", static_cast<double>(fps)), cv::Point(0, 15),
+                cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255));
+}
 
 cv::Mat visualizePalms(const cv::Mat& image,
-                  const std::vector<std::vector<float>>& results, float fps) 
+                  const std::vector<std::vector<float>>& results, float fps)
 {
     cv::Mat output = image.clone();
 
-    if (fps > 0) 
+    if (fps > 0)
     {
-        cv::putText(output, cv::format("FPS: %.2f", static_cast<double>(fps)), cv::Point(0, 15),
-                    cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255));
+        displayFps(output, fps);
     }
 
     for (size_t i = 0; i < results.size(); i++) 
@@ -52,7 +59,7 @@ cv::Mat visualizePalms(const cv::Mat& image,
 }
 
 cv::Mat visualizeHands(const cv::Mat& image,
-                       const std::vector<std::vector<float>>& hands, float fps)
+                       const std::vector<std::vector<float>>& hands)
 {
     // Bones as landmark index pairs: wrist to each finger base, then along each finger.
     static constexpr std::array<std::pair<size_t, size_t>, 20> BONES = {{
@@ -64,12 +71,6 @@ cv::Mat visualizeHands(const cv::Mat& image,
     }};
 
     cv::Mat output = image.clone();
-
-    if (fps > 0)
-    {
-        cv::putText(output, cv::format("FPS: %.2f", static_cast<double>(fps)), cv::Point(0, 15),
-                    cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255));
-    }
 
     for (size_t i = 0; i < hands.size(); i++)
     {
@@ -126,3 +127,5 @@ void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis)
         show_roi.copyTo(vis(cv::Rect{vis.cols - dim, 0, dim, dim}));
     }
 }
+
+} // namespace camcursor

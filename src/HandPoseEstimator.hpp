@@ -7,6 +7,9 @@
 #include <string>
 #include <vector>
 
+namespace camcursor
+{
+
 /**
  * Estimates 21 hand landmarks with the MediaPipe hand pose model (ONNX),
  * starting from a palm found by PalmDetector.
@@ -64,3 +67,5 @@ private:
     std::optional<std::vector<float>> postprocess(const std::vector<cv::Mat>& output_blobs,
                                                   const CropInfo& info);
 };
+
+} // namespace camcursor

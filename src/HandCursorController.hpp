@@ -7,6 +7,9 @@
 #include <opencv2/videoio.hpp>
 #include "OutputTranslation.hpp"
 
+namespace camcursor
+{
+
 class HandCursorController
 {
     using OptTimePoint = std::optional<std::chrono::steady_clock::time_point>;
@@ -88,3 +91,5 @@ private:
                                     const std::vector<int>& hand_joint_ids, 
                                     float scale_palm_bounds = 0.0f);
 };
+
+} // namespace camcursor

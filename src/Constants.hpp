@@ -1,5 +1,7 @@
 #pragma once
-#include <cstddef>
+
+namespace camcursor
+{
 
 // ---- Output vector layout (index = position inside the palm / hand result vectors) ----
 // Both start with the box: [x1, y1, x2, y2], then landmarks.
@@ -46,3 +48,5 @@ inline constexpr int PINKY_TIP    = 20;
 inline constexpr size_t PALM_BASE = 0;
 inline constexpr size_t MIDDLE_FINGER_BASE = 2;
 inline constexpr size_t RING_FINGER_BASE = 3;
+
+} // namespace camcursor

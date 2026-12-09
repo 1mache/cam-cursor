@@ -3,6 +3,8 @@
 #include <iostream>
 #include <cstdint>
 
+namespace camcursor
+{
 
 // records time passed in its scope in millis
 class RAIIClock
@@ -35,3 +37,5 @@ private:
     int64_t* const                 c_measured_ms_out; // address where to store the result
     const uint16_t                 c_id;
 };
+
+} // namespace camcursor

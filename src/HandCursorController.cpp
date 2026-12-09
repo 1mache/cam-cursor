@@ -4,6 +4,9 @@
 #include <windows.h>
 #include <cmath>
 
+namespace camcursor
+{
+
 namespace
 {
 /* GetCursorPos returns position on virtual desktop space (can be negative),
@@ -219,3 +222,5 @@ bool HandCursorController::detectHandJointsInsidePalm(const std::vector<float>& 
 
     return true;
 }
+
+} // namespace camcursor

@@ -19,6 +19,9 @@
 #include "Utility.hpp"
 #include "Visualization.hpp"
 
+namespace camcursor
+{
+
 // default camera
 static constexpr int DEVICE_ID = 0;
 static constexpr int API_ID    = cv::CAP_ANY;
@@ -63,8 +66,12 @@ std::vector<float> palmFromHand(const std::vector<float>& hand);
 cv::Point2f palmCenter(const std::vector<float>& palm);
 void shiftPalm(std::vector<float>& palm, cv::Point2f d);
 
+} // namespace camcursor
+
 int main()
 {
+    using namespace camcursor;
+
     loggerInit();
 
     std::vector<uint16_t> palm_inf_millis;
@@ -189,7 +196,8 @@ int main()
         float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
         lastFrameTime = now;
 
-        cv::Mat vis = visualizeHands(ff, hands, fps);
+        cv::Mat vis = visualizeHands(ff, hands);
+        displayFps(vis, fps);
         if(!hands.empty())
         {
             auto& hand = hands[0];
@@ -226,6 +234,9 @@ int main()
 
     return 0;
 }
+
+namespace camcursor
+{
 
 std::vector<float> palmFromHand(const std::vector<float>& hand)
 {
@@ -278,3 +289,5 @@ void shiftPalm(std::vector<float>& palm, cv::Point2f d)
         palm[LANDMARKS_START + i * PALM_LANDMARK_STRIDE + 1] += d.y;
     }
 }
+
+} // namespace camcursor

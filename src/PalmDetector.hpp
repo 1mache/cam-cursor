@@ -6,6 +6,9 @@
 #include <string>
 #include <vector>
 
+namespace camcursor
+{
+
 /**
  * Finds palms in an image with the MediaPipe palm detection model (ONNX).
  * Adapted from the OpenCV Zoo palm_detection_mediapipe demo.
@@ -48,3 +51,5 @@ private:
                                                 const cv::Size& original_size,
                                                 const cv::Point2f& pad_bias);
 };
+
+} // namespace camcursor

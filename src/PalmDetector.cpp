@@ -7,6 +7,9 @@
 #include <cmath>
 #include <iostream>
 
+namespace camcursor
+{
+
 PalmDetector::PalmDetector(const std::string& modelPath, float nmsThreshold,
                            float scoreThreshold)
     : c_nms_threshold(nmsThreshold),
@@ -2240,3 +2243,5 @@ std::vector<cv::Point2f> PalmDetector::loadAnchors()
     };
     return anchors;
 }
+
+} // namespace camcursor
