@@ -211,7 +211,7 @@ bool HandCursorController::detectHandJointsInsidePalm(const std::vector<float>& 
 
     if(scale_palm_bounds > 0.0f)
     {
-        palm_bounds = scale_rect(palm_bounds, scale_palm_bounds);
+        palm_bounds = scaleRect(palm_bounds, scale_palm_bounds);
     }
 
     for(auto j_id : hand_joint_ids)

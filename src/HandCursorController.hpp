@@ -16,7 +16,9 @@ class HandCursorController
 public:    
     HandCursorController(int cam_width, int cam_height)
         :c_camw{static_cast<float>(cam_width)}, c_camh{static_cast<float>(cam_height)}
-    {}
+    {
+        assert(cam_width > 0 && cam_height > 0 && "HandCursorController: bad cam size");
+    }
     HandCursorController(const HandCursorController&) = delete;
     HandCursorController& operator=(const HandCursorController&) = delete;
 

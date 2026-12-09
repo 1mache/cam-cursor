@@ -39,11 +39,22 @@ constexpr bool pointInRect(const cv::Point3i& p, const cv::Rect& rect)
 }
 
 // k === multiplier by which to scale
-inline cv::Rect scale_rect(cv::Rect r, float k)
+inline cv::Rect scaleRect(cv::Rect r, float k)
 {
     const int dx = cvRound(static_cast<float>(r.width)  * (k - 1.f) / 2.f);
     const int dy = cvRound(static_cast<float>(r.height) * (k - 1.f) / 2.f);
     return r - cv::Point(dx, dy) + cv::Size(2 * dx, 2 * dy);
 }
 
+// used for performance measurement
+static constexpr int INFO_VECTOR_MAX_SIZE = 10000;
+// fills the vector by placing the element either at the end of v or at v[access_count % MAX_SIZE]
+template<typename T>
+void infoVectorPush(std::vector<T>& v, size_t& access_count, T t)
+{
+    if(v.size() >= INFO_VECTOR_MAX_SIZE)
+    return;
+    
+    v.push_back(t);    
+}
 } // namespace camcursor

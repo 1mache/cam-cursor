@@ -8,6 +8,7 @@ target_sources(
     OutputTranslation.cpp
     HandCursorController.cpp
     Visualization.cpp
+    HandTracker.cpp
 )
 
 target_include_directories(
