@@ -65,7 +65,8 @@ target_link_libraries(
     PRIVATE
             ${OpenCV_LIBS}
             spdlog::spdlog
-            user32)
+            user32
+            shell32)
 
 if(${ENABLE_WARNINGS})
     target_set_warnings(

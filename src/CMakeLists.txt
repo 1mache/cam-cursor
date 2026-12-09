@@ -9,6 +9,7 @@ target_sources(
     HandCursorController.cpp
     Visualization.cpp
     HandTracker.cpp
+    TrayIcon.cpp
 )
 
 target_include_directories(

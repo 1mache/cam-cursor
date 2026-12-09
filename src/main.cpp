@@ -16,6 +16,7 @@
 #include "Utility.hpp"
 #include "Visualization.hpp"
 #include "HandTracker.hpp"
+#include "TrayIcon.hpp"
 
 namespace camcursor
 {
@@ -90,9 +91,13 @@ int main()
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT))
     };
     
-    
-    while(true)
+    bool close_requested = false;
+    TrayIcon tray{close_requested};
+
+    while(!close_requested)
     {
+        tray.pumpMessages();
+
         auto hand = hand_tracker.recordHand();
         if(hand)
         {
@@ -119,7 +124,10 @@ int main()
             break;
         }
 #endif
-        // ponytail: no exit path without dev mode (no window, no ESC). Add one with the release indicator.
+    }
+    if(close_requested)
+    {
+        spdlog::info("(Tray) Terminating...");
     }
     return 0;
 }
