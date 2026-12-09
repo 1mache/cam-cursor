@@ -42,6 +42,15 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release"
             }
+        },
+        {
+            "name": "x64-release-dev",
+            "displayName": "x64 Release (dev mode)",
+            "description": "Release build with camera preview and perf measurements",
+            "inherits": "x64-release",
+            "cacheVariables": {
+                "ENABLE_DEV_MODE": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -56,6 +65,12 @@
             "displayName": "Release",
             "configurePreset": "x64-release",
             "description": "Release build"
+        },
+        {
+            "name": "release-dev-build-windows",
+            "displayName": "Release (dev mode)",
+            "configurePreset": "x64-release-dev",
+            "description": "Release build with camera preview and perf measurements"
         },
         {
             "name": "verbose-build-windows",

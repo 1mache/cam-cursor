@@ -63,7 +63,9 @@ void shiftPalm(std::vector<float>& palm, cv::Point2f d)
 
 std::optional<std::vector<float>> HandTracker::recordHand()
 {
+#ifdef CAM_CURSOR_DEV_MODE
     auto lastFrameTime = std::chrono::steady_clock::now();
+#endif
 
     cv::Mat frame;
 
@@ -88,38 +90,48 @@ std::optional<std::vector<float>> HandTracker::recordHand()
             // same as shifting the window that we see the palm through since hand estimator sees around the palm
             shiftPalm(palm, (palmCenter(palm) - palmCenter(prev_prev_palm)) * CROP_LEAD);
         }
-        // TODO: time if dev mode
+        // gonna be empty if confidence is not enough
+#ifdef CAM_CURSOR_DEV_MODE
         int64_t hand_duration{0};
         hand = [&] {
             RAIIClock clock{&hand_duration};
             return hand_estimator.infer(ff, palm);
-        }(); // gonna be empty if confidence is not enough
-        
+        }();
         if(hand) infoVectorPush(hand_inf_millis, hand_inf_access_count, static_cast<uint16_t>(hand_duration));
+#else
+        hand = hand_estimator.infer(ff, palm);
+#endif
     }
     
     // if for some reason nothing was pushed at the previous step, find the palm first
     if(!hand)
     {
         std::vector<std::vector<float>> palms;
-        // TODO: time if dev mode
+#ifdef CAM_CURSOR_DEV_MODE
         int64_t palm_duration{0};
         {
             RAIIClock clock{&palm_duration};
             palms = palm_detector.infer(ff);
         }
+#else
+        palms = palm_detector.infer(ff);
+#endif
 
         if(!palms.empty())
         {
+#ifdef CAM_CURSOR_DEV_MODE
             infoVectorPush(palm_inf_millis, palm_inf_access_count, static_cast<uint16_t>(palm_duration));
-    
+
             int64_t hand_duration{0};
             hand = [&] {
                 RAIIClock clock{&hand_duration};
                 return hand_estimator.infer(ff, palms[0]);
             }();
             if(hand) infoVectorPush(hand_inf_millis, hand_inf_access_count, static_cast<uint16_t>(hand_duration));
-        } 
+#else
+            hand = hand_estimator.infer(ff, palms[0]);
+#endif
+        }
     }
 
     // unshifted palm of the real last result; empty if the hand was lost
@@ -133,13 +145,13 @@ std::optional<std::vector<float>> HandTracker::recordHand()
         prev_hand.clear();
     }
 
+#ifdef CAM_CURSOR_DEV_MODE
     // FPS of the whole loop (capture + detection + drawing), not just the models.
     auto now = std::chrono::steady_clock::now();
     float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
     lastFrameTime = now;
-    
+
     cv::Mat vis = ff;
-    // TODO: id dev mode
     if(hand)
     {
         vis = visualizeHands(ff, {*hand});
@@ -148,9 +160,12 @@ std::optional<std::vector<float>> HandTracker::recordHand()
     }
 
     m_last_frame_vis = vis;
-    
+#endif
+
     return hand;
 }
+
+#ifdef CAM_CURSOR_DEV_MODE
 
 void HandTracker::logInferenceStats()
 {
@@ -167,5 +182,6 @@ cv::Mat HandTracker::getVisulizationFrame()
 {
     return m_last_frame_vis;
 }
+#endif // CAM_CURSOR_DEV_MODE
 
 } // namespace camcursor

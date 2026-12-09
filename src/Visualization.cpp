@@ -1,3 +1,5 @@
+// dev mode only: compiled out otherwise
+#ifdef CAM_CURSOR_DEV_MODE
 #include "Visualization.hpp"
 #include "Constants.hpp"
 #include "OutputTranslation.hpp"
@@ -129,3 +131,4 @@ void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis)
 }
 
 } // namespace camcursor
+#endif // CAM_CURSOR_DEV_MODE

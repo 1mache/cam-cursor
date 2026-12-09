@@ -1,4 +1,6 @@
 #pragma once
+// dev mode only: compiled out otherwise
+#ifdef CAM_CURSOR_DEV_MODE
 #include <chrono>
 #include <iostream>
 #include <cstdint>
@@ -39,3 +41,4 @@ private:
 };
 
 } // namespace camcursor
+#endif // CAM_CURSOR_DEV_MODE

@@ -15,6 +15,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(ENABLE_WARNINGS "Enable to add warnings to a target." ON)
 option(ENABLE_WARNINGS_AS_ERRORS "Enable to treat warnings as errors." ON)
 option(ENABLE_UNUSED_WARNINGS "Enable -Wunused warnings." OFF)
+option(ENABLE_DEV_MODE "Camera preview and perf measurements. Always on in Debug." OFF)
 
 # Project/Library Names
 set(EXECUTABLE_NAME "cam-cursor")
@@ -35,6 +36,7 @@ if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
 endif()
 
 add_compile_definitions($<$<CONFIG:Debug>:DEBUG>)
+add_compile_definitions($<$<OR:$<CONFIG:Debug>,$<BOOL:${ENABLE_DEV_MODE}>>:CAM_CURSOR_DEV_MODE>)
 
 # EXTERNAL LIBRARIES
 

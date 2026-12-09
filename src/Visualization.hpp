@@ -1,4 +1,6 @@
 #pragma once
+// dev mode only: compiled out otherwise
+#ifdef CAM_CURSOR_DEV_MODE
 #include <opencv2/core.hpp>
 #include <vector>
 
@@ -34,3 +36,4 @@ void drawPalmBounds(cv::Mat& vis, cv::Rect palm_bounds);
 void zoomInOnHand(std::vector<float>& hand, cv::Mat& vis);
 
 } // namespace camcursor
+#endif // CAM_CURSOR_DEV_MODE

@@ -18,10 +18,11 @@ public:
         palm_detector(palm_detector), hand_estimator(hand_estimator), capture(capture)
         {
             assert(cam_width > 0 && cam_height > 0 && "HandTracker: bad cam size");
-            
-            // TODO: if dev mode
+
+#ifdef CAM_CURSOR_DEV_MODE
             palm_inf_millis.reserve(INFO_VECTOR_MAX_SIZE);
             hand_inf_millis.reserve(INFO_VECTOR_MAX_SIZE);
+#endif
         }
 
     HandTracker(const HandTracker&) = delete;
@@ -29,9 +30,10 @@ public:
 
     std::optional<std::vector<float>> recordHand();
 
-    // TODO: dev mode
+#ifdef CAM_CURSOR_DEV_MODE
     void    logInferenceStats();
     cv::Mat getVisulizationFrame();
+#endif
 private:
     const float c_camw; 
     const float c_camh; 
@@ -47,16 +49,15 @@ private:
     // palm from two frames ago, to know how the hand moved last frame
     std::vector<float> prev_prev_palm{};
 
-    // TODO: if dev mode
-    
+#ifdef CAM_CURSOR_DEV_MODE
     std::vector<uint16_t> palm_inf_millis;
     std::vector<uint16_t> hand_inf_millis;
 
     size_t palm_inf_access_count;
     size_t hand_inf_access_count;
-    
+
     cv::Mat m_last_frame_vis;
-    // TODO: end
+#endif
 
     // how far ahead to predict the reused palm, as a fraction of last frame's movement
     static constexpr float CROP_LEAD = 0.8f;
