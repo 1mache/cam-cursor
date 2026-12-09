@@ -109,14 +109,17 @@ std::optional<std::vector<float>> HandTracker::recordHand()
             palms = palm_detector.infer(ff);
         }
 
-        if(!palms.empty()) infoVectorPush(palm_inf_millis, palm_inf_access_count, static_cast<uint16_t>(palm_duration));
-
-        int64_t hand_duration{0};
-        hand = [&] {
-            RAIIClock clock{&hand_duration};
-            return hand_estimator.infer(ff, palms[0]);
-        }();
-        if(hand) infoVectorPush(hand_inf_millis, hand_inf_access_count, static_cast<uint16_t>(hand_duration));
+        if(!palms.empty())
+        {
+            infoVectorPush(palm_inf_millis, palm_inf_access_count, static_cast<uint16_t>(palm_duration));
+    
+            int64_t hand_duration{0};
+            hand = [&] {
+                RAIIClock clock{&hand_duration};
+                return hand_estimator.infer(ff, palms[0]);
+            }();
+            if(hand) infoVectorPush(hand_inf_millis, hand_inf_access_count, static_cast<uint16_t>(hand_duration));
+        } 
     }
 
     // unshifted palm of the real last result; empty if the hand was lost
@@ -134,13 +137,18 @@ std::optional<std::vector<float>> HandTracker::recordHand()
     auto now = std::chrono::steady_clock::now();
     float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
     lastFrameTime = now;
-
-    cv::Mat vis = visualizeHands(ff, {*hand});
-    displayFps(vis, fps);
-
+    
+    cv::Mat vis = ff;
+    // TODO: id dev mode
     if(hand)
+    {
+        vis = visualizeHands(ff, {*hand});
         drawPalmBounds(vis, getPalmBoundsNoThumb(*hand));
-        
+        displayFps(vis, fps);
+    }
+
+    m_last_frame_vis = vis;
+    
     return hand;
 }
 

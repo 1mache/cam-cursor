@@ -93,21 +93,22 @@ int main()
     while(true)
     {
         auto hand = hand_tracker.recordHand();
+        // TODO: if dev mode
+        auto vis = hand_tracker.getVisulizationFrame();
         if(hand)
         {
             controller.mouseUpdateFromHand(*hand);
+            // draw a debug circle 
+            cv::circle(vis, controller.getTrackingPoint(*hand), 10, {255,100,0}, 
+                    controller.is_active() ? cv::FILLED : cv::LINE_4);
         }
         else
         {
             controller.mouseUpdateNoHand();
         }
  
-        auto vis = hand_tracker.getVisulizationFrame();
-        // draw a debug circle 
-        cv::circle(vis, controller.getTrackingPoint(*hand), 10, {255,100,0}, 
-                controller.is_active() ? cv::FILLED : cv::LINE_4);
-
-        cv::imshow("Live cam", hand_tracker.getVisulizationFrame());
+        // TODO: same here
+        cv::imshow("Live cam", vis);
         if(cv::waitKey(5) == ESC_KEY || cv::getWindowProperty("Live cam", cv::WND_PROP_VISIBLE) < 1)
         {
             spdlog::info("(ESC) Terminating..."); 
