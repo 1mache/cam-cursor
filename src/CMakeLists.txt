@@ -6,7 +6,7 @@ target_sources(
     PalmDetector.cpp
     HandPoseEstimator.cpp
     OutputTranslation.cpp
-    Controller.cpp
+    HandCursorController.cpp
     Visualization.cpp
 )
 

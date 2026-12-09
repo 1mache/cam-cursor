@@ -7,13 +7,15 @@
 #include <opencv2/videoio.hpp>
 #include "OutputTranslation.hpp"
 
-class Controller
+class HandCursorController
 {
     using OptTimePoint = std::optional<std::chrono::steady_clock::time_point>;
 public:    
-    Controller(int cam_width, int cam_height)
+    HandCursorController(int cam_width, int cam_height)
         :c_camw{static_cast<float>(cam_width)}, c_camh{static_cast<float>(cam_height)}
     {}
+    HandCursorController(const HandCursorController&) = delete;
+    HandCursorController& operator=(const HandCursorController&) = delete;
 
     bool is_active()
     {

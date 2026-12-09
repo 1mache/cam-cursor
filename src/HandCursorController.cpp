@@ -1,4 +1,4 @@
-#include "Controller.hpp"
+#include "HandCursorController.hpp"
 #include "Utility.hpp"
 #include "OutputTranslation.hpp"
 #include <windows.h>
@@ -38,7 +38,7 @@ RECT getMonitorRect(POINT cursorpos)
 }
 }
 
-cv::Point2f Controller::getTrackingPoint(const std::vector<float>& handpose) const
+cv::Point2f HandCursorController::getTrackingPoint(const std::vector<float>& handpose) const
 {
     // wrist + index and pinky knuckles stay put when fingertips curl. take their average 
     cv::Point3f c = (getHandJointCoords(handpose, WRIST)
@@ -47,7 +47,7 @@ cv::Point2f Controller::getTrackingPoint(const std::vector<float>& handpose) con
     return {c.x, c.y};
 }
 
-void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
+void HandCursorController::mouseUpdateFromHand(const std::vector<float>& handpose)
 {
     m_hand_lost_at.reset();
 
@@ -123,7 +123,7 @@ void Controller::mouseUpdateFromHand(const std::vector<float>& handpose)
     }
 }
 
-void Controller::mouseUpdateNoHand()
+void HandCursorController::mouseUpdateNoHand()
 {
     // grace period: fast motion often loses the hand for a few frames, keep state until it's back
     const auto now = std::chrono::steady_clock::now();
@@ -150,18 +150,18 @@ void Controller::mouseUpdateNoHand()
     }
 }
 
-void Controller::activationHighEdge(cv::Point2f trackpoint_init)
+void HandCursorController::activationHighEdge(cv::Point2f trackpoint_init)
 {
     m_prev_trackpoint_pos = trackpoint_init;
     m_movement_remainder = {};
 }
 
-cv::Point2f Controller::smoothOutMotion(cv::Point2f trackpoint_pos) const
+cv::Point2f HandCursorController::smoothOutMotion(cv::Point2f trackpoint_pos) const
 {
     return m_prev_trackpoint_pos + SMOOTHING_A * (trackpoint_pos - m_prev_trackpoint_pos);
 }
 
-float Controller::calculateGain(cv::Point2f motionDelta) const
+float HandCursorController::calculateGain(cv::Point2f motionDelta) const
 {
     auto velocity = std::hypot(motionDelta.x, motionDelta.y);
     auto vel_multiplier = std::clamp((velocity - VELOCITY_LO)/(VELOCITY_HI - VELOCITY_LO), 0.f, 1.f);
@@ -169,7 +169,7 @@ float Controller::calculateGain(cv::Point2f motionDelta) const
     return GAIN_MIN + (GAIN_MAX - GAIN_MIN) * vel_multiplier;
 }
 
-bool Controller::detectPinchClick(const std::vector<float>& handpose, 
+bool HandCursorController::detectPinchClick(const std::vector<float>& handpose, 
                                 int fingertip_id, bool click_held, OptTimePoint& click_lost_timestamp)
 {
     auto hand = getHandJointCoords(handpose, WRIST) - getHandJointCoords(handpose, MIDDL_BASE);
@@ -199,7 +199,7 @@ bool Controller::detectPinchClick(const std::vector<float>& handpose,
     return false;
 }
 
-bool Controller::detectHandJointsInsidePalm(const std::vector<float>& handpose,
+bool HandCursorController::detectHandJointsInsidePalm(const std::vector<float>& handpose,
                                             cv::Rect                  palm_bounds,
                                             const std::vector<int>&   hand_joint_ids,
                                             float scale_palm_bounds)

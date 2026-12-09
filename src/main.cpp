@@ -13,7 +13,7 @@
 
 #include "Constants.hpp"
 #include "HandPoseEstimator.hpp"
-#include "Controller.hpp"
+#include "HandCursorController.hpp"
 #include "PalmDetector.hpp"
 #include "RAIIClock.hpp"
 #include "Utility.hpp"
@@ -94,7 +94,7 @@ int main()
     
     auto lastFrameTime = std::chrono::steady_clock::now();
     
-    Controller controller{
+    HandCursorController controller{
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_WIDTH)), 
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT))
     };
