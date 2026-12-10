@@ -63,10 +63,6 @@ void shiftPalm(std::vector<float>& palm, cv::Point2f d)
 
 std::optional<std::vector<float>> HandTracker::recordHand()
 {
-#ifdef CAM_CURSOR_DEV_MODE
-    auto lastFrameTime = std::chrono::steady_clock::now();
-#endif
-
     cv::Mat frame;
 
     capture.read(frame);
@@ -146,17 +142,11 @@ std::optional<std::vector<float>> HandTracker::recordHand()
     }
 
 #ifdef CAM_CURSOR_DEV_MODE
-    // FPS of the whole loop (capture + detection + drawing), not just the models.
-    auto now = std::chrono::steady_clock::now();
-    float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
-    lastFrameTime = now;
-
     cv::Mat vis = ff;
     if(hand)
     {
         vis = visualizeHands(ff, {*hand});
         drawPalmBounds(vis, getPalmBoundsNoThumb(*hand));
-        displayFps(vis, fps);
     }
 
     m_last_frame_vis = vis;

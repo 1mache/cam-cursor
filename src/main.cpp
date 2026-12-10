@@ -96,6 +96,10 @@ int main()
 
     while(!close_requested)
     {
+#ifdef CAM_CURSOR_DEV_MODE
+        auto lastFrameTime = std::chrono::steady_clock::now();
+#endif
+
         tray.pumpMessages();
 
         auto hand = hand_tracker.recordHand();
@@ -109,6 +113,11 @@ int main()
         }
 
 #ifdef CAM_CURSOR_DEV_MODE
+        // FPS of the whole loop (capture + detection + drawing), not just the models.
+        auto now = std::chrono::steady_clock::now();
+        float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
+        lastFrameTime = now;
+
         auto vis = hand_tracker.getVisulizationFrame();
         if(hand)
         {
@@ -117,6 +126,8 @@ int main()
                     controller.is_active() ? cv::FILLED : cv::LINE_4);
         }
 
+        displayFps(vis, fps);
+        
         cv::imshow("Live cam", vis);
         if(cv::waitKey(5) == ESC_KEY || cv::getWindowProperty("Live cam", cv::WND_PROP_VISIBLE) < 1)
         {
