@@ -91,16 +91,13 @@ int main()
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT))
     };
     
-    bool close_requested = false;
-    TrayIcon tray{close_requested};
+    TrayIcon tray{};
 
-    while(!close_requested)
+    while(!tray.isCloseInitiated())
     {
 #ifdef CAM_CURSOR_DEV_MODE
         auto lastFrameTime = std::chrono::steady_clock::now();
 #endif
-
-        tray.pumpMessages();
 
         auto hand = hand_tracker.recordHand();
         if(hand)
@@ -136,7 +133,7 @@ int main()
         }
 #endif
     }
-    if(close_requested)
+    if(tray.isCloseInitiated())
     {
         spdlog::info("(Tray) Terminating...");
     }

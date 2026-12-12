@@ -6,11 +6,12 @@ namespace camcursor
 
 namespace
 {
+constexpr UINT TRAY_WINDOW_UID  = 1;
 constexpr UINT WM_TRAY_CALLBACK = WM_APP + 1;
 constexpr UINT ID_CLOSE         = 1;
 constexpr wchar_t CLASS_NAME[]  = L"cam-cursor-tray";
 
-void showContextMenu(HWND hwnd)
+void showAndTrackContextMenu(HWND hwnd)
 {
     HMENU menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING, ID_CLOSE, L"Close");
@@ -26,7 +27,11 @@ void showContextMenu(HWND hwnd)
 
     if(cmd == ID_CLOSE)
     {
-        *reinterpret_cast<bool*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA)) = true;
+        // signal with the latch that closing was initiated
+        reinterpret_cast<std::latch*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA))->count_down();
+        // destroy our invisible window
+        DestroyWindow(hwnd);
+        UnregisterClassW(CLASS_NAME, GetModuleHandleW(nullptr));
     }
 }
 
@@ -34,14 +39,18 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     if(msg == WM_TRAY_CALLBACK && LOWORD(lparam) == WM_RBUTTONUP)
     {
-        showContextMenu(hwnd);
+        showAndTrackContextMenu(hwnd);
+        return 0;
+    }
+    if(msg == WM_DESTROY)
+    {
+        PostQuitMessage(0); // initiate GetMessage loop quit
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wparam, lparam);
 }
-} // namespace
 
-TrayIcon::TrayIcon(bool& close_requested)
+HWND createTrayWindow(std::latch* closing_initiation_latch)
 {
     HINSTANCE hinst = GetModuleHandleW(nullptr);
 
@@ -50,41 +59,75 @@ TrayIcon::TrayIcon(bool& close_requested)
     wc.lpfnWndProc   = wndProc;
     wc.hInstance     = hinst;
     wc.lpszClassName = CLASS_NAME;
-    assertFatal(RegisterClassExW(&wc) != 0, "Tray: RegisterClassExW failed");
+    auto reg_status  =  RegisterClassExW(&wc); // like creating a class (not an instance)
+    assertFatal(reg_status != 0, "Tray: RegisterClassExW failed");
 
     // hidden top-level window, never shown. Not HWND_MESSAGE: SetForegroundWindow
     // fails on message-only windows and the menu would not dismiss.
-    m_hwnd = CreateWindowExW(0, CLASS_NAME, L"cam-cursor", 0, 0, 0, 0, 0,
-                             nullptr, nullptr, hinst, nullptr);
-    assertFatal(m_hwnd != nullptr, "Tray: CreateWindowExW failed");
-    SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&close_requested));
+    auto wnd = CreateWindowExW(0, CLASS_NAME, L"cam-cursor", 0, 0, 0, 0, 0,
+                             nullptr, nullptr, hinst, nullptr); // and here we create an instance
+    assertFatal(wnd != nullptr, "Tray: CreateWindowExW failed");
+    SetWindowLongPtrW(wnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(closing_initiation_latch));
+    
+    return wnd;
+}   
 
-    m_nid.cbSize           = sizeof(m_nid);
-    m_nid.hWnd             = m_hwnd;
-    m_nid.uID              = 1;
-    m_nid.uFlags           = NIF_ICON | NIF_MESSAGE | NIF_TIP;
-    m_nid.uCallbackMessage = WM_TRAY_CALLBACK;
-    // ponytail: stock icon until assets/tray.ico exists, then load it from a .rc resource
-    m_nid.hIcon            = LoadIcon(nullptr, IDI_APPLICATION);
-    wcscpy_s(m_nid.szTip, L"cam-cursor");
-    assertFatal(Shell_NotifyIconW(NIM_ADD, &m_nid) != FALSE, "Tray: Shell_NotifyIconW failed");
-}
-
-TrayIcon::~TrayIcon()
+BOOL createTrayIcon(NOTIFYICONDATAW* nid, HWND wnd)
 {
-    Shell_NotifyIconW(NIM_DELETE, &m_nid);
-    DestroyWindow(m_hwnd);
-    UnregisterClassW(CLASS_NAME, GetModuleHandleW(nullptr));
+    nid->cbSize           = sizeof(*nid);
+    nid->hWnd             = wnd;
+    nid->uID              = TRAY_WINDOW_UID;
+    nid->uFlags           = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+    nid->uCallbackMessage = WM_TRAY_CALLBACK;
+    // ponytail: stock icon until assets/tray.ico exists, then load it from a .rc resource
+    nid->hIcon            = LoadIcon(nullptr, IDI_APPLICATION);
+    wcscpy_s(nid->szTip, L"cam-cursor");
+    return Shell_NotifyIconW(NIM_ADD, nid);
 }
 
-void TrayIcon::pumpMessages()
+void pumpMessages()
 {
     MSG msg{};
-    while(PeekMessageW(&msg, m_hwnd, 0, 0, PM_REMOVE))
+    BOOL ret{};
+    while((ret = GetMessageW(&msg, nullptr, 0, 0)))
     {
+        if(ret == -1)
+            fatalError("GetMessageW failed in pumpMessages. Check m_hwnd.");
+
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
 }
 
+} // namespace
+
+TrayIcon::TrayIcon()
+    : m_running_thread_ready{1},
+      m_close_initiated{1},
+      m_running_thread{&TrayIcon::runningThreadJob, this}
+{
+    m_running_thread_ready.wait();   
+}
+
+TrayIcon::~TrayIcon()
+{
+    // triggers destroy window with WM_DESTROY down the line. its here 
+    // for the case of main ending in a way that is not the menu
+    PostMessageW(m_hwnd, WM_CLOSE, 0,0); // signal window to close
+    Shell_NotifyIconW(NIM_DELETE, &m_nid); // signal destroy icon 
+    
+    m_running_thread.join();
+}
+
+void TrayIcon::runningThreadJob()
+{
+    m_hwnd = createTrayWindow(&m_close_initiated);
+
+    auto status = createTrayIcon(&m_nid, m_hwnd);
+    assertFatal(status != FALSE, "Tray: Shell_NotifyIconW failed");
+
+    m_running_thread_ready.count_down();
+
+    pumpMessages();
+}
 } // namespace camcursor
