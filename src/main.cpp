@@ -22,9 +22,11 @@ namespace camcursor
 {
 
 // default camera
-static constexpr int DEVICE_ID = 0;
-static constexpr int API_ID    = cv::CAP_ANY;
-static constexpr int ESC_KEY   = 27;
+static constexpr int DEVICE_ID      = 0;
+static constexpr int API_ID         = cv::CAP_ANY;
+static constexpr int ESC_KEY        = 27;
+static constexpr int L_KEY_CODE     = 0x4C;
+static constexpr int LOCK_HOTKEY_ID = 1;
 
 // MODEL_DIR is set by CMake to <repo>/models, so the exe finds the models
 // no matter which directory it is started from.
@@ -45,6 +47,34 @@ void loggerInit()
     // by default its info
         spdlog::set_level(spdlog::level::debug);
     #endif
+}
+
+bool checkUserLocked(bool locked)
+{
+    // what is it before we change
+    bool was_locked = locked;
+
+    // check messages
+    MSG msg;
+    if(auto have_msg = PeekMessageW(&msg, nullptr, 0,0, PM_REMOVE))
+    {
+        if(msg.message == WM_HOTKEY && msg.wParam == LOCK_HOTKEY_ID)
+        {
+            spdlog::info("Hotkey press detected");
+            locked = !locked;
+        }
+    }
+
+    if(!was_locked && locked)
+    {
+        spdlog::info("Controls locked");
+    }
+    if(was_locked && !locked)
+    {
+        spdlog::info("Controls unlocked");
+    }
+
+    return locked;
 }
 } // namespace camcursor
 
@@ -77,7 +107,6 @@ int main()
     cv::setWindowProperty("Live cam", cv::WND_PROP_TOPMOST, 1);
 #endif
     
-    
     HandTracker hand_tracker{
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_WIDTH)),
         static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT)),
@@ -93,11 +122,22 @@ int main()
     
     TrayIcon tray{};
 
+    auto hotkey_success = RegisterHotKey(nullptr, LOCK_HOTKEY_ID, 
+                                        MOD_ALT | MOD_CONTROL | MOD_NOREPEAT, L_KEY_CODE);
+    assertFatal(hotkey_success, "RegisterHotkey failed");
+
+    bool locked = false;
+
     while(!tray.isCloseInitiated())
     {
 #ifdef CAM_CURSOR_DEV_MODE
-        auto lastFrameTime = std::chrono::steady_clock::now();
+auto lastFrameTime = std::chrono::steady_clock::now();
 #endif
+
+        locked = checkUserLocked(locked);
+
+        // user locked the controls 
+        if(locked) continue;
 
         auto hand = hand_tracker.recordHand();
         if(hand)
