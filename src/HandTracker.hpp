@@ -58,23 +58,6 @@ private:
 
     // last frame with all the visualizations on it
     cv::Mat m_last_frame_vis;
-
-    // used for performance measurement
-    static constexpr size_t INFO_VECTOR_MAX_SIZE = 10000;
-    // fills the vector by placing the element either at the end of v or at v[access_count % MAX_SIZE]
-    template<typename T>
-    void infoVectorPush(std::vector<T>& v, size_t& access_count, T t)
-    {
-        if(v.size() < INFO_VECTOR_MAX_SIZE)
-        {
-            v.push_back(t);    
-        }
-        else
-        {
-            v[access_count % INFO_VECTOR_MAX_SIZE] = t;
-            ++access_count;
-        }    
-    }
 #endif
 
     // how far ahead to predict the reused palm, as a fraction of last frame's movement

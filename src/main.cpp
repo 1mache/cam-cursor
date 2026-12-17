@@ -8,6 +8,7 @@
 #include <windows.h>
 
 #include <filesystem>
+#include <numeric>
 
 #include "HandPoseEstimator.hpp"
 #include "HandCursorController.hpp"
@@ -122,6 +123,12 @@ int main()
     
     TrayIcon tray{};
 
+#ifdef CAM_CURSOR_DEV_MODE
+    std::vector<float> fps_tracker_vector{};
+    size_t fps_tracker_access_cnt = 0;
+    fps_tracker_vector.reserve(INFO_VECTOR_MAX_SIZE);
+#endif
+
     auto hotkey_success = RegisterHotKey(nullptr, LOCK_HOTKEY_ID, 
                                         MOD_ALT | MOD_CONTROL | MOD_NOREPEAT, L_KEY_CODE);
     assertFatal(hotkey_success, "RegisterHotkey failed");
@@ -154,6 +161,8 @@ auto lastFrameTime = std::chrono::steady_clock::now();
         auto now = std::chrono::steady_clock::now();
         float fps = 1.0f / std::chrono::duration<float>(now - lastFrameTime).count();
         lastFrameTime = now;
+        
+        infoVectorPush(fps_tracker_vector, fps_tracker_access_cnt, fps);
 
         auto vis = hand_tracker.getVisulizationFrame();
         if(hand)
@@ -177,5 +186,14 @@ auto lastFrameTime = std::chrono::steady_clock::now();
     {
         spdlog::info("(Tray) Terminating...");
     }
+
+
+#ifdef CAM_CURSOR_DEV_MODE
+    // double init so the sum doesn't overflow uint16_t
+    auto average = [](const std::vector<float>& v) {
+        return v.empty() ? 0.0 : std::accumulate(v.begin(), v.end(), 0.0) / static_cast<double>(v.size());
+    };
+    spdlog::info("Average fps: {}", average(fps_tracker_vector));
+#endif 
     return 0;
 }
