@@ -1,5 +1,5 @@
 #include "TrayIcon.hpp"
-#include "Utility.hpp"
+#include "utils/Utility.hpp"
 
 namespace camcursor
 {

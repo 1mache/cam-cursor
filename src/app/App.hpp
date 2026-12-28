@@ -1,8 +1,8 @@
 #pragma once
 #include <opencv2/opencv.hpp>
-#include "HandTracker.hpp"
-#include "HandCursorController.hpp"
-#include "TrayIcon.hpp"
+#include "engine/HandTracker.hpp"
+#include "engine/CursorController.hpp"
+#include "engine/TrayIcon.hpp"
 
 namespace camcursor
 {
@@ -19,7 +19,7 @@ public:
 private:
     // order matters: the controller is initialized with the tracker's frame size
     HandTracker          m_hand_tracker;
-    HandCursorController m_cursor_controller;
+    CursorController m_cursor_controller;
     TrayIcon             m_tray;
 
     static constexpr const char* DEV_WINDOW_NAME = "Live cam";

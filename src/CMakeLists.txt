@@ -3,15 +3,15 @@ target_sources(
     ${EXECUTABLE_NAME}
     PRIVATE
     main.cpp
-    App.cpp
-    PalmDetector.cpp
-    HandPoseEstimator.cpp
-    OutputTranslation.cpp
-    HandCursorController.cpp
-    Visualization.cpp
-    HandTracker.cpp
-    TrayIcon.cpp
-    Utility.cpp
+    app/App.cpp
+    engine/CursorController.cpp
+    engine/HandTracker.cpp
+    engine/TrayIcon.cpp
+    inference/HandPoseEstimator.cpp
+    inference/OutputTranslation.cpp
+    inference/PalmDetector.cpp
+    utils/Utility.cpp
+    utils/Visualization.cpp
 )
 
 target_include_directories(

@@ -4,9 +4,9 @@
 #include <opencv2/core.hpp>
 #include <optional>
 #include <utility>
-#include "PalmDetector.hpp"
-#include "HandPoseEstimator.hpp"
-#include "Utility.hpp"
+#include "inference/PalmDetector.hpp"
+#include "inference/HandPoseEstimator.hpp"
+#include "utils/Utility.hpp"
 
 namespace camcursor
 {

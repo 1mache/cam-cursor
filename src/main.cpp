@@ -4,8 +4,8 @@
 #include <spdlog/sinks/basic_file_sink.h>
 #include <windows.h>
 
-#include "App.hpp"
-#include "Utility.hpp"
+#include "app/App.hpp"
+#include "utils/Utility.hpp"
 
 namespace camcursor
 {

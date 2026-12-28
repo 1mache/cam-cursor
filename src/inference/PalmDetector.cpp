@@ -1,6 +1,6 @@
 #include "PalmDetector.hpp"
 #include "Constants.hpp"
-#include "Utility.hpp"
+#include "utils/Utility.hpp"
 
 #include <opencv2/imgproc.hpp>
 

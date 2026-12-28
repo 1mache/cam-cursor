@@ -5,7 +5,6 @@
 
 namespace camcursor
 {
-
 cv::Rect    getPalmBoundingBox(const std::vector<float>& palm);
 // palm box from current-frame wrist + knuckles only. thumb joints must not shape
 // the box they're tested against, or they sit on its edge and flicker

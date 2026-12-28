@@ -1,8 +1,8 @@
 #include "HandTracker.hpp"
 #include "Constants.hpp"
-#include "RAIIClock.hpp"
-#include "Visualization.hpp"
-#include "OutputTranslation.hpp"
+#include "utils/RAIIClock.hpp"
+#include "utils/Visualization.hpp"
+#include "inference/OutputTranslation.hpp"
 
 #include <cassert>
 #include <numeric>

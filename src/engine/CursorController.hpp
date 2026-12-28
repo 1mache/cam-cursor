@@ -5,22 +5,22 @@
 #include <opencv2/opencv.hpp>
 #include <opencv2/core.hpp>
 #include <opencv2/videoio.hpp>
-#include "OutputTranslation.hpp"
+#include "inference/OutputTranslation.hpp"
 
 namespace camcursor
 {
 
-class HandCursorController
+class CursorController
 {
     using OptTimePoint = std::optional<std::chrono::steady_clock::time_point>;
 public:    
-    HandCursorController(int cam_width, int cam_height)
+    CursorController(int cam_width, int cam_height)
         :c_camw{static_cast<float>(cam_width)}, c_camh{static_cast<float>(cam_height)}
     {
-        assert(cam_width > 0 && cam_height > 0 && "HandCursorController: bad cam size");
+        assert(cam_width > 0 && cam_height > 0 && "CursorController: bad cam size");
     }
-    HandCursorController(const HandCursorController&) = delete;
-    HandCursorController& operator=(const HandCursorController&) = delete;
+    CursorController(const CursorController&) = delete;
+    CursorController& operator=(const CursorController&) = delete;
 
     bool is_active()
     {

@@ -1,6 +1,6 @@
 #include "App.hpp"
-#include "Utility.hpp"
-#include "Visualization.hpp"
+#include "utils/Utility.hpp"
+#include "utils/Visualization.hpp"
 
 #include <spdlog/spdlog.h>
 #include <windows.h>

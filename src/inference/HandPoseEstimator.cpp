@@ -1,6 +1,6 @@
 #include "HandPoseEstimator.hpp"
 #include "Constants.hpp"
-#include "Utility.hpp"
+#include "utils/Utility.hpp"
 
 #include <opencv2/geometry.hpp> // getRotationMatrix2D, invertAffineTransform (moved here in OpenCV 5)
 #include <opencv2/imgproc.hpp>

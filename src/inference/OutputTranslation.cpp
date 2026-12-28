@@ -1,5 +1,6 @@
 #include "OutputTranslation.hpp"
-#include "Utility.hpp"
+#include "utils/CVUtility.hpp"
+#include "utils/Utility.hpp"
 #include <cassert>
 
 namespace camcursor

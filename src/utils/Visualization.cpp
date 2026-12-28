@@ -2,7 +2,7 @@
 #ifdef CAM_CURSOR_DEV_MODE
 #include "Visualization.hpp"
 #include "Constants.hpp"
-#include "OutputTranslation.hpp"
+#include "inference/OutputTranslation.hpp"
 #include "Utility.hpp"
 #include <opencv2/imgproc.hpp>
 
