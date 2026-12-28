@@ -7,6 +7,7 @@ target_sources(
     engine/CursorController.cpp
     engine/HandTracker.cpp
     engine/TrayIcon.cpp
+    engine/HiddenWindow.cpp
     inference/HandPoseEstimator.cpp
     inference/OutputTranslation.cpp
     inference/PalmDetector.cpp
