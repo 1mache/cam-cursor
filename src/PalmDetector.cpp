@@ -1,5 +1,6 @@
 #include "PalmDetector.hpp"
 #include "Constants.hpp"
+#include "Utility.hpp"
 
 #include <opencv2/imgproc.hpp>
 
@@ -15,11 +16,11 @@ PalmDetector::PalmDetector(const std::string& modelPath, float nmsThreshold,
     : c_nms_threshold(nmsThreshold),
       c_score_threshold(scoreThreshold),
       c_input_size(192, 192),
-      c_anchors(loadAnchors())
+      c_anchors(loadAnchors()),
+      // Runs on OpenCV's built-in CPU engine (the default backend/target).
+      // The model is small enough that a GPU is not needed.
+      m_model(cv::dnn::readNet(requirePath(modelPath)))
 {
-    // Runs on OpenCV's built-in CPU engine (the default backend/target).
-    // The model is small enough that a GPU is not needed.
-    m_model = cv::dnn::readNet(modelPath);
 }
 
 std::vector<std::vector<float>> PalmDetector::infer(const cv::Mat& image) 

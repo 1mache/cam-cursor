@@ -3,6 +3,7 @@
 #include <opencv2/opencv.hpp>
 #include <opencv2/core.hpp>
 #include <optional>
+#include <utility>
 #include "PalmDetector.hpp"
 #include "HandPoseEstimator.hpp"
 #include "Utility.hpp"
@@ -12,13 +13,12 @@ namespace camcursor
 class HandTracker
 {
 public:
-    HandTracker(int cam_width, int cam_height, 
-        PalmDetector& palm_detector, HandPoseEstimator& hand_estimator, cv::VideoCapture& capture)
-        :c_camw(static_cast<float>(cam_width)), c_camh(static_cast<float>(cam_height)), 
-        palm_detector(palm_detector), hand_estimator(hand_estimator), capture(capture)
+    // loads the models and takes ownership of the camera
+    explicit HandTracker(cv::VideoCapture&& capture)
+        :palm_detector(requirePath(PALM_MODEL_PATH)), 
+        hand_estimator(requirePath(HAND_MODEL_PATH)), 
+        capture(std::move(capture))
         {
-            assert(cam_width > 0 && cam_height > 0 && "HandTracker: bad cam size");
-
 #ifdef CAM_CURSOR_DEV_MODE
             palm_inf_millis.reserve(INFO_VECTOR_MAX_SIZE);
             hand_inf_millis.reserve(INFO_VECTOR_MAX_SIZE);
@@ -30,19 +30,23 @@ public:
 
     std::optional<std::vector<float>> recordHand();
 
+    // size of the camera frames
+    cv::Size frameSize() const
+    {
+        return {static_cast<int>(capture.get(cv::CAP_PROP_FRAME_WIDTH)),
+                static_cast<int>(capture.get(cv::CAP_PROP_FRAME_HEIGHT))};
+    }
+
 #ifdef CAM_CURSOR_DEV_MODE
     void    logInferenceStats();
     cv::Mat getVisulizationFrame();
 #endif
 private:
-    const float c_camw; 
-    const float c_camh; 
-
     // models for inferrence
-    PalmDetector&      palm_detector;
-    HandPoseEstimator& hand_estimator;
+    PalmDetector      palm_detector;
+    HandPoseEstimator hand_estimator;
     // capturing device
-    cv::VideoCapture&  capture;
+    cv::VideoCapture  capture;
 
     // hand kept from previous frame of the loop
     std::vector<float> prev_hand{};
@@ -59,6 +63,11 @@ private:
     // last frame with all the visualizations on it
     cv::Mat m_last_frame_vis;
 #endif
+
+    // MODEL_DIR is set by CMake to <repo>/models, so the exe finds the models
+    // no matter which directory it is started from.
+    static constexpr const char* PALM_MODEL_PATH = MODEL_DIR "/palm_detection_mediapipe_2023feb.onnx";
+    static constexpr const char* HAND_MODEL_PATH = MODEL_DIR "/handpose_estimation_mediapipe_2023feb.onnx";
 
     // how far ahead to predict the reused palm, as a fraction of last frame's movement
     static constexpr float CROP_LEAD = 0.8f;

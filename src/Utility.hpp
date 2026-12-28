@@ -64,4 +64,7 @@ void infoVectorPush(std::vector<T>& v, size_t& access_count, T t)
     }    
 }
 #endif
+
+/** @brief Returns @p path if it exists, calls fatalError otherwise. Usable in init lists. */
+const std::string& requirePath(const std::string& path);
 } // namespace camcursor

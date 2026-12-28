@@ -1,5 +1,6 @@
 #include "HandPoseEstimator.hpp"
 #include "Constants.hpp"
+#include "Utility.hpp"
 
 #include <opencv2/geometry.hpp> // getRotationMatrix2D, invertAffineTransform (moved here in OpenCV 5)
 #include <opencv2/imgproc.hpp>
@@ -81,9 +82,9 @@ Crop cropAndPad(const cv::Mat& image, cv::Point2f tl, cv::Point2f br,
 
 HandPoseEstimator::HandPoseEstimator(const std::string& modelPath, float confThreshold)
     : c_conf_threshold(confThreshold),
-      c_input_size(224, 224)
+      c_input_size(224, 224),
+      m_model(cv::dnn::readNet(requirePath(modelPath)))
 {
-    m_model = cv::dnn::readNet(modelPath);
 }
 
 std::optional<std::vector<float>> HandPoseEstimator::infer(const cv::Mat& image,
